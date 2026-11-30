@@ -15,7 +15,8 @@
             <li><a class="ds-link" aria-current="page" th:text="|Ordre ${faktura.ordreNr()}|">Faktura</a></li>
         </ol>
     </nav>
-    <h1 class="ds-heading" data-size="lg" th:text="|Faktura ordre ${faktura.ordreNr()}|">Faktura</h1>
+    <h1 class="ds-heading" data-size="lg"
+        th:text="|${faktura.erKreditnota() ? 'Kreditnota' : 'Faktura'} ordre ${faktura.ordreNr()}|">Faktura</h1>
     <p class="ds-paragraph">
         <strong th:text="${faktura.kundenavn()}">Kunde</strong> ·
         Kundenummer <strong th:text="${faktura.kundenummer()}">100200</strong> ·
@@ -28,6 +29,29 @@
         <th:block th:each="r, st : ${referanser}"><span th:text="${r}">REF</span><th:block th:unless="${st.last}">, </th:block></th:block>
     </p>
 
+    <!-- A credit note reverses one earlier invoice in full; Økonomi enters the Unit4 number it credits (specs/019). -->
+    <section class="seksjon" th:if="${faktura.erKreditnota()}" aria-labelledby="kreditnota-tittel">
+        <h2 class="ds-heading" data-size="xs" id="kreditnota-tittel">Krediterer</h2>
+        <p class="ds-paragraph">Kreditnotaen krediterer
+            <a class="ds-link" th:href="@{/kjoringer/{id}/faktura/{fid}(id=${kreditert.kjoringId()},fid=${kreditert.id()})}"
+               th:text="|ordre ${kreditert.ordreNr()} i ${kreditertKjoring.versjonLabel()}|">ordre 1 i V1</a>
+            i sin helhet, med kundenummer og referanser slik de ble fakturert.</p>
+        <form method="post" class="rad" th:if="${kjoring.status() == 'GENERERT'}"
+              th:action="@{/kjoringer/{id}/faktura/{fid}/kreditert-fakturanummer(id=${kjoring.id()},fid=${faktura.id()})}">
+            <th:block th:replace="~{layout :: csrf}"></th:block>
+            <div class="ds-field">
+                <label class="ds-label" for="nummer">Fakturanummer som krediteres</label>
+                <div data-field="description" id="nummer-beskrivelse">Fakturanummeret fra Unit4. Ett nummer, høyst
+                    100 tegn. Ønsket, men ikke påkrevd.</div>
+                <input class="ds-input" id="nummer" name="nummer" maxlength="100" autocomplete="off"
+                       aria-describedby="nummer-beskrivelse" th:value="${faktura.kreditertFakturanummer()}">
+            </div>
+            <button class="ds-button" data-variant="secondary" type="submit">Lagre</button>
+        </form>
+        <p class="ds-paragraph" th:unless="${kjoring.status() == 'GENERERT'}">Fakturanummer som krediteres:
+            <strong th:text="${faktura.kreditertFakturanummer()} ?: 'ikke oppgitt'">12345</strong></p>
+    </section>
+
     <div class="seksjon" th:if="${!funn.isEmpty()}">
         <div class="ds-alert" th:each="f : ${funn}"
            th:data-color="${f.alvorlighet() == 'BLOKKERENDE'} ? 'danger' : 'warning'"><h3 class="ds-heading" data-size="2xs" th:text="${f.kode()}">KODE</h3><p th:text="${f.melding()}">melding</p></div>
@@ -37,7 +61,8 @@
     <p class="ds-paragraph liten ikke-utskrift">Last ned linjene:
         <a class="ds-link" th:href="@{/kjoringer/{id}/faktura/{fid}/linjer.xlsx(id=${kjoring.id()},fid=${faktura.id()})}">XLSX</a> ·
         <a class="ds-link" th:href="@{/kjoringer/{id}/faktura/{fid}/linjer.csv(id=${kjoring.id()},fid=${faktura.id()})}">CSV</a></p>
-    <p class="ds-paragraph liten">Hver linje er sporbar til bruksdata (bruksdata-id) og pris (pris-id).</p>
+    <p class="ds-paragraph liten" th:unless="${faktura.erKreditnota()}">Hver linje er sporbar til bruksdata (bruksdata-id) og pris (pris-id).</p>
+    <p class="ds-paragraph liten" th:if="${faktura.erKreditnota()}">Hver linje snur en linje på fakturaen som krediteres.</p>
     <table class="ds-table" data-size="sm" data-hover>
         <thead>
         <tr>

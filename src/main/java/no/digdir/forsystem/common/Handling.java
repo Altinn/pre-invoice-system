@@ -30,6 +30,8 @@ public enum Handling {
     ANGRET_AKSEPT,
     /** A dismissed customer on a correction comparison was made pending again (specs/019). */
     GJENOPPRETTET,
+    /** The Unit4 invoice number a credit note settles against was entered, changed or removed (specs/019). */
+    ENDRET_KREDITERT_FAKTURANUMMER,
     /** Test environments only: every run and usage import of a period was permanently deleted. */
     NULLSTILTE
 }

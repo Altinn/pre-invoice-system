@@ -22,6 +22,7 @@ Ordene her er brukt i appen og i læringssenteret. Forklaringene er korte. Der d
 | **Fakturareferanse** | Kundens referanse på fakturaen («Deres referanse»). Kommer fra CRM via datavarehuset. Se [Rett kundedata](../slik-gjor-du/rett-kundedata.md). |
 | **FEL** | Enheten i Digdir som driver dagens fakturering på det gamle systemet. |
 | **FinMod** | Programmet for ny prismodell som dette arbeidet hører til. Se [FinMod kort fortalt](../forsta-systemet/finmod-kort-fortalt.md). |
+| **Kreditnota** | En faktura med negativt beløp som snur en tidligere faktura i sin helhet. Lages av en korrigering med «Krediter og fakturer på nytt», og har fakturanummeret fra Unit4 den krediterer. Se [Lag en korrigeringskjøring](../slik-gjor-du/lag-korrigeringskjoring.md). |
 | **Kontering** | Regnskapskodene på et produkt (konto, dimensjoner og artikkel-id). Uten kontering kan ikke en kjøring godkjennes. Hvilke koder som skal brukes, avgjøres av Økonomi (OQ-2). |
 | **Kontrollfunn** | Resultatet av en automatisk kontroll, enten blokkerende eller en advarsel. Se [Kontrollfunn](kontrollfunn.md). |
 | **Kundenummer** | Kundens id i Unit4 (oppgitt til 4 tegn, formatet kontrolleres ikke i forsystem ennå, OQ-10). Kommer fra CRM via datavarehuset. Hver organisasjon får én faktura. Se [Slik grupperes fakturaer](../forsta-systemet/slik-grupperes-fakturaer.md). |

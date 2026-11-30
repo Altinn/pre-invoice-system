@@ -65,17 +65,42 @@
         var belop = 0;
         valgte.forEach(function (boks) { belop += Number(boks.getAttribute('data-kunde-belop')) || 0; });
         if (heleSammenligningen) {
-            antall = Number(omraade.getAttribute('data-alle-antall')) || antall;
-            belop = Number(omraade.getAttribute('data-alle-belop')) || belop;
+            var suffiks = kreditering(skjema) ? '-kreditering' : '';
+            antall = Number(omraade.getAttribute('data-alle-antall' + suffiks)) || antall;
+            belop = Number(omraade.getAttribute('data-alle-belop' + suffiks)) || belop;
         }
         var antallFelt = omraade.querySelector('[data-valgt-antall]');
         var belopFelt = omraade.querySelector('[data-valgt-belop]');
         var knapp = skjema.querySelector('[data-velg-alle]');
         if (antallFelt) antallFelt.textContent = String(antall);
         if (belopFelt) belopFelt.textContent = kroner(belop);
-        if (knapp) knapp.textContent = alleValgt
-            ? 'Fjern alle valg' : (knapp.getAttribute('data-velg-alle-tekst') || 'Velg alle');
+        var tekst = knapp && (kreditering(skjema) ? knapp.getAttribute('data-velg-alle-tekst')
+            : knapp.getAttribute('data-velg-alle-tekst-differanse'));
+        if (knapp) knapp.textContent = alleValgt ? 'Fjern alle valg' : (tekst || 'Velg alle');
     }
+
+    // With no method field (closed comparison) or credit chosen, every customer that can be credited can be ticked.
+    function kreditering(skjema) {
+        var valgt = skjema.querySelector('[data-metode]:checked');
+        return !valgt || valgt.value === 'KREDIT_OG_NY';
+    }
+
+    // A delta cannot correct changed references (specs/019 FR-011): those customers are unticked and locked.
+    function oppdaterMetode(skjema) {
+        var kred = kreditering(skjema);
+        skjema.querySelectorAll('[data-bare-kreditering]').forEach(function (boks) {
+            if (!kred) boks.checked = false;
+            boks.disabled = !kred;
+        });
+        var alleFelt = skjema.querySelector('[data-velg-alle-felt]');
+        if (alleFelt) alleFelt.value = 'false';
+        oppdaterEndringsutvalg(skjema);
+    }
+
+    document.addEventListener('change', function (e) {
+        if (!e.target.matches('[data-metode]')) return;
+        oppdaterMetode(e.target.closest('[data-endring-utvalg]'));
+    });
 
     document.addEventListener('change', function (e) {
         if (!e.target.matches('[data-endring-checkbox]')) return;

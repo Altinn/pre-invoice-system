@@ -404,6 +404,23 @@ alter table bruksdata_kundeavvik
 A dismissal is set and cleared only while the comparison is AAPEN (audited as AVVISTE / GJENOPPRETTET).
 A new comparison of the same candidate copies it when the customer's deviation is identical.
 
+## V22 — credit and new invoice (specs/019 stories 5–6)
+
+```sql
+alter table fakturakjoring add column korrigeringsmetode text
+    check (korrigeringsmetode in ('DIFFERANSE', 'KREDIT_OG_NY'));      -- required exactly when type = KORRIGERING
+alter table faktura add column krediterer_faktura_id bigint references faktura;  -- set on a credit note
+alter table faktura add column kreditert_fakturanummer text;           -- Unit4 number, ≤ 100, credit notes only
+alter table fakturalinje add column krediterer_linje_id bigint references fakturalinje;
+-- unique (kjoring_id, organisasjonsnummer, kundenummer) now only where krediterer_faktura_id is null;
+-- unique (kjoring_id, krediterer_faktura_id) for credit notes
+```
+
+A credit note reverses one exported invoice in full: same organisation, kundenummer, name and line references as
+invoiced, amounts and quantities negated. An invoice is credited at most once (by an exported credit note); the
+next credit run credits only what is still live. The credited invoice number is entered by hand and is not yet
+written to LG04 (OQ-6).
+
 ## Design decisions (preserve these)
 
 1. **Traceability is structural**: `fakturalinje → bruksdata` (which usage),
@@ -412,7 +429,8 @@ A new comparison of the same candidate copies it when the customer's deviation i
    time* — a later import with other customer values must not rewrite history), and
    `bruksdata_kunde` per import (which customer values the DWH delivered).
 2. **One invoice per organisation, customer values from the run's import** (specs/018):
-   `unique (kjoring_id, organisasjonsnummer, kundenummer)`. The kundenummer, fakturareferanse,
+   `unique (kjoring_id, organisasjonsnummer, kundenummer)` for ordinary invoices (a credit note sits beside the
+   new invoice in a credit-and-new correction, specs/019). The kundenummer, fakturareferanse,
    bestillingsnummer and name come from `bruksdata_kunde`; the fakturamottaker is the organisation
    itself. Forsystem never picks between conflicting values (MOTSTRIDENDE_KUNDEDATA blocks). Several
    kundenummer per orgnr (servicekode/tilleggstekst) and product-specific references are no longer

@@ -84,7 +84,8 @@
                     <span th:text="|Godkjent av ${kjoring.godkjentAv()}${kjoring.godkjentAt() != null ? ', ' + #temporals.format(kjoring.godkjentAt(), 'dd.MM.yyyy HH:mm') : ''}.|">Godkjent.</span></li>
             </ul>
             <div class="ds-alert bred" data-color="warning" th:if="${kjoring.erKorrigering()}">
-                <p>Korrigeringen kan ikke eksporteres før avregningsmåten er avklart og testet med regnskap (OQ-6).</p>
+                <p>Korrigeringen kan ikke eksporteres før det er avklart hvordan en kreditnota skrives i LG04-filen,
+                    og det er testet med regnskap (OQ-6).</p>
             </div>
             <div class="rad ikke-utskrift" th:unless="${kjoring.erKorrigering()}">
                 <form th:action="@{/kjoringer/{id}/eksporter(id=${kjoring.id()})}" method="post">
@@ -224,6 +225,7 @@ Samlet beløp inkl. mva: ${@tall.belop(sammendrag.sumInklMva())} kr|">…</pre>
     <h2 class="ds-heading" data-size="xs">Sammendrag</h2>
     <div class="ds-alert bred" data-color="info" th:if="${kjoring.erKorrigering()}">
         <p><strong th:text="|Korrigering ${kjoring.versjonLabel()}|">Korrigering V2</strong> ·
+            <span th:text="${kjoring.erKreditering() ? 'Krediter og fakturer på nytt' : 'Differanse'}">Differanse</span> ·
             <span th:text="${kjoring.korrigeringsaarsak()}">Årsak</span> ·
             <a class="ds-link" th:href="@{/kjoringer/{id}(id=${kjoring.forrigeKjoringId()})}">Forrige versjon</a> ·
             <a class="ds-link" th:href="@{/bruksdata/sammenligninger/{id}(id=${kjoring.sammenligningId()})}">Se valgte endringer</a></p>

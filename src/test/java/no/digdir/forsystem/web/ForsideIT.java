@@ -177,8 +177,9 @@ class ForsideIT extends IntegrationTest {
         long korrigering = jdbc.queryForObject("""
                 insert into fakturakjoring (periode, status, prisversjon_id, bruksdata_import_id, generert_av, type,
                                             versjon, forrige_kjoring_id, korrigeringsaarsak, sammenligning_id,
-                                            topptekst, bunntekst, var_referanse)
-                values (?, 'GENERERT', ?, ?, 'test', 'KORRIGERING', 2, ?, 'Rettet bruk', ?, 't', 'b', 'v') returning id""",
+                                            topptekst, bunntekst, var_referanse, korrigeringsmetode)
+                values (?, 'GENERERT', ?, ?, 'test', 'KORRIGERING', 2, ?, 'Rettet bruk', ?, 't', 'b', 'v', 'DIFFERANSE')
+                returning id""",
                 Long.class, dato(DES), prisversjonId, kandidat, desKjoring, sammenligning);
         long janImp = nyImport(JAN, "VALIDERT");
         nyKjoring(JAN, "EKSPORTERT", "ORDINAER", 1, janImp);
@@ -248,8 +249,9 @@ class ForsideIT extends IntegrationTest {
         long korrigering = jdbc.queryForObject("""
                 insert into fakturakjoring (periode, status, prisversjon_id, bruksdata_import_id, generert_av, type,
                                             versjon, forrige_kjoring_id, korrigeringsaarsak, sammenligning_id,
-                                            topptekst, bunntekst, var_referanse)
-                values (?, 'EKSPORTERT', ?, ?, 'test', 'KORRIGERING', 2, ?, 'Rettet bruk', ?, 't', 'b', 'v') returning id""",
+                                            topptekst, bunntekst, var_referanse, korrigeringsmetode)
+                values (?, 'EKSPORTERT', ?, ?, 'test', 'KORRIGERING', 2, ?, 'Rettet bruk', ?, 't', 'b', 'v', 'DIFFERANSE')
+                returning id""",
                 Long.class, dato(DES), prisversjonId, kandidat, desKjoring, sammenligning);
         faktura(korrigering, kunde, 1, "200.00");
         long janKjoring = nyKjoring(JAN, "GENERERT", "ORDINAER", 1, nyImport(JAN, "VALIDERT"));

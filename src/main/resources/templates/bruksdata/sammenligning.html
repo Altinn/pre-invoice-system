@@ -52,7 +52,7 @@
     </div>
 
     <section class="seksjon" th:if="${antallAvvik > 0}" data-endring-omraade
-             th:attr="data-alle-antall=${antallVelgbare},data-alle-belop=${velgbartBelop}">
+             th:attr="data-alle-antall=${antallVelgbare},data-alle-belop=${velgbartBelop},data-alle-antall-kreditering=${antallKrediterbare},data-alle-belop-kreditering=${krediterbartBelop}">
         <h2 class="ds-heading" data-size="xs">Avvik per kunde</h2>
         <p class="ds-paragraph liten">
             <strong th:text="${@tall.antall(antallKunder)}">0</strong> kunder med avvik<span
@@ -63,6 +63,7 @@
             <span class="ds-tag" data-size="sm" th:each="k : ${perKategori}"
                   th:text="|${k.key}: ${k.value}|">Endret: 1</span>
         </p>
+        <p class="ds-paragraph liten">«Endret» betyr at antall eller beløp er endret for minst ett produkt.</p>
         <p class="ds-paragraph liten" aria-live="polite">
             <strong data-valgt-antall>0</strong> kunder valgt ·
             differanse <strong data-valgt-belop>0,00</strong> kr.
@@ -110,10 +111,25 @@
         <th:block th:replace="~{layout :: csrf}"></th:block>
         <input type="hidden" name="grunnlagKjoringId" th:value="${grunnlag.id()}">
         <input type="hidden" name="alle" value="false" data-velg-alle-felt>
-        <p th:if="${sammenligning.status() == 'AAPEN' and antallVelgbare > 0}">
+        <!-- The method decides which customers can be ticked (specs/019 FR-018, OQ-29 a): credit and new invoice also
+             takes changed references. Økonomi prefers it, so it is chosen first. -->
+        <fieldset class="ds-fieldset seksjon" th:if="${sammenligning.status() == 'AAPEN'}">
+            <legend class="ds-label">Hvordan skal kundene korrigeres?</legend>
+            <div class="ds-field" th:each="m : ${metoder}">
+                <input class="ds-input" type="radio" name="metode" data-metode th:value="${m.name()}"
+                       th:id="|metode-${m.name()}|" th:checked="${m.name() == 'KREDIT_OG_NY'}"
+                       th:attr="aria-describedby=|metode-${m.name()}-beskrivelse|">
+                <label class="ds-label" th:for="|metode-${m.name()}|" th:text="${m.tekst()}">Differanse</label>
+                <div data-field="description" th:id="|metode-${m.name()}-beskrivelse|"
+                     th:text="${m.name() == 'KREDIT_OG_NY'}
+                        ? 'Hver faktura kunden har fått for måneden, krediteres i sin helhet, og kunden får én ny faktura med riktige tall og referanser. Retter også endret fakturareferanse, bestillingsnummer og kundenummer.'
+                        : 'Kunden får én faktura med bare differansen (tillegg eller fradrag). Kan ikke rette fakturareferanse, bestillingsnummer eller kundenummer.'">Beskrivelse</div>
+            </div>
+        </fieldset>
+        <p th:if="${sammenligning.status() == 'AAPEN' and antallKrediterbare > 0}">
             <button class="ds-button" data-variant="secondary" data-size="sm" type="button"
-                    data-velg-alle th:text="${antallSider > 1} ? |Velg alle ${antallVelgbare} kunder| : 'Velg alle'"
-                    th:attr="data-velg-alle-tekst=${antallSider > 1} ? |Velg alle ${antallVelgbare} kunder| : 'Velg alle'">Velg alle</button>
+                    data-velg-alle th:text="${antallSider > 1} ? |Velg alle ${antallKrediterbare} kunder| : 'Velg alle'"
+                    th:attr="data-velg-alle-tekst=${antallSider > 1} ? |Velg alle ${antallKrediterbare} kunder| : 'Velg alle',data-velg-alle-tekst-differanse=${antallSider > 1} ? |Velg alle ${antallVelgbare} kunder| : 'Velg alle'">Velg alle</button>
         </p>
         <noscript><style>tbody[data-kundeprodukter] { display: table-row-group !important; }
             button[data-utvid] { display: none; }</style></noscript>
@@ -129,9 +145,9 @@
             <tr>
                 <td><input type="checkbox" name="orgnr" th:value="${r.avvik().organisasjonsnummer()}"
                            data-endring-checkbox
-                           th:disabled="${sammenligning.status() != 'AAPEN' or !r.kanVelges()}"
+                           th:disabled="${sammenligning.status() != 'AAPEN' or !r.kanKrediteres()}"
                            th:aria-label="|Velg ${r.avvik().navn()}, ${r.avvik().organisasjonsnummer()}|"
-                           th:attr="data-kunde-belop=${r.belop()},aria-describedby=${r.kanVelges()} ? null : |kan-ikke-${r.avvik().id()}|"></td>
+                           th:attr="data-kunde-belop=${r.belop()},data-bare-kreditering=${r.bareKreditering()} ? 'true' : null,aria-describedby=${r.kanVelges()} ? null : |kan-ikke-${r.avvik().id()}|"></td>
                 <td>
                     <div class="kundenavn">
                         <button type="button" class="ds-button utvid" data-variant="tertiary" data-size="sm"
@@ -157,12 +173,12 @@
                             th:text="|Navn: ${@kundeverdier.fakturert(r.avvik().fakturertNavn())} → ${@kundeverdier.en(r.avvik().kandidatNavn())}|">Navn</li>
                     </ul>
                     <span class="liten" th:if="${!r.kanVelges()}" th:id="|kan-ikke-${r.avvik().id()}|"
-                          th:text="${r.hindrerDifferanse()} ? 'Kan ikke tas med ennå (OQ-6).' : 'Ingen endring i bruk å korrigere.'">Kan ikke tas med ennå.</span>
+                          th:text="${r.bareKreditering()} ? 'Bare med «Krediter og fakturer på nytt».' : 'Ingen endring i bruk å korrigere.'">Bare med kreditering.</span>
                 </td>
                 <td th:text="${r.avvik().kundenummer()} ?: '–'">5663</td>
                 <td>
                     <span class="ds-tag" data-size="sm" th:each="k : ${r.avvik().kategoriliste()}"
-                          th:attr="data-color=${k.hindrerDifferanse()} ? 'warning' : null"
+                          th:attr="data-color=${k.hindrerDifferanse()} ? 'warning' : null" th:title="${k.beskrivelse()}"
                           th:text="${k.tekst()}">Endret</span>
                 </td>
                 <td class="hoyre" th:text="${r.endringer().size()}">2</td>
@@ -215,9 +231,8 @@
         </nav>
         <div class="ds-alert bred" data-color="warning"
              th:if="${sammenligning.status() == 'AAPEN' and kunder.?[hindrerDifferanse()].size() > 0}">
-            <p>Kunder med endret fakturareferanse, bestillingsnummer eller kundenummer kan ikke tas med i en
-                korrigering ennå. En differanse kan ikke rette en referanse, og hvordan en faktura skal krediteres og
-                sendes på nytt, er ikke avklart med Økonomi (OQ-6).
+            <p>Kunder med endret fakturareferanse, bestillingsnummer eller kundenummer kan bare korrigeres med
+                «Krediter og fakturer på nytt». En differanse kan ikke rette en referanse.
                 <a class="ds-link" th:href="@{/hjelp/forsta-systemet/korrigering-og-avregning}">Les mer</a></p>
         </div>
         <div class="seksjon bred" th:if="${sammenligning.status() == 'AAPEN'}">

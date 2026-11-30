@@ -114,8 +114,10 @@ public class EksportService {
             if (!korrigeringKonfig.eksportEnabled()) {
                 throw new Regelbrudd("Eksport av korrigeringer er deaktivert i dette miljøet");
             }
-            throw new Regelbrudd("Korrigeringen kan ikke eksporteres før avregningsmåten er avklart "
-                    + "og testet med regnskap (OQ-6)");
+            // TODO(OQ-6): how a credit note is written in LG04 (negative amounts or another transaction type), on
+            // which lines text1 goes, and a tt02 test import, before corrections can be exported.
+            throw new Regelbrudd("Korrigeringen kan ikke eksporteres før det er avklart hvordan en kreditnota "
+                    + "skrives i LG04-filen, og det er testet med regnskap (OQ-6)");
         }
         if (kj.erAvregning() && kjoringer.fakturaer(kjoringId).stream()
                 .anyMatch(f -> f.sumBelop().signum() < 0)) {
@@ -216,13 +218,31 @@ public class EksportService {
         switch (liste) {
             case "fakturaliste" -> {
                 navn = "fakturaer";
-                kolonner = List.of("periode", "ordre", "kundenummer", "kundenavn", "fakturamottaker",
-                        "sum_eksl_mva");
                 List<Faktura> fakturaer = kjoringer.fakturaer(kjoringId);
                 Map<Long, String> kundenavn = kjoringer.kundenavn(fakturaer);
-                for (Faktura f : fakturaer) {
-                    rader.add(Arrays.asList(periode, f.ordreNr(), f.kundenummer(), kundenavn.get(f.id()),
-                            f.fakturamottakerOrgnr(), f.sumBelop()));
+                if (kj.erKreditering()) {
+                    // Credit and new invoice (specs/019): which invoice each credit note reverses, and the Unit4
+                    // number entered for it.
+                    kolonner = List.of("periode", "ordre", "kundenummer", "kundenavn", "fakturamottaker",
+                            "sum_eksl_mva", "kreditnota", "krediterer", "kreditert_fakturanummer");
+                    for (Faktura f : fakturaer) {
+                        String krediterer = null;
+                        if (f.erKreditnota()) {
+                            Faktura kreditert = kjoringer.hentFaktura(f.kreditererFakturaId());
+                            krediterer = "ordre " + kreditert.ordreNr() + " i "
+                                    + kjoringer.hent(kreditert.kjoringId()).versjonLabel();
+                        }
+                        rader.add(Arrays.asList(periode, f.ordreNr(), f.kundenummer(), kundenavn.get(f.id()),
+                                f.fakturamottakerOrgnr(), f.sumBelop(), f.erKreditnota() ? "ja" : "nei", krediterer,
+                                f.kreditertFakturanummer()));
+                    }
+                } else {
+                    kolonner = List.of("periode", "ordre", "kundenummer", "kundenavn", "fakturamottaker",
+                            "sum_eksl_mva");
+                    for (Faktura f : fakturaer) {
+                        rader.add(Arrays.asList(periode, f.ordreNr(), f.kundenummer(), kundenavn.get(f.id()),
+                                f.fakturamottakerOrgnr(), f.sumBelop()));
+                    }
                 }
             }
             case "under-terskel" -> {

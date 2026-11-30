@@ -46,7 +46,8 @@
             <tbody>
             <tr th:each="r : ${u.rader()}" th:with="f=${r.faktura()}">
                 <td th:text="${f.ordreNr()}">1</td>
-                <td th:text="${r.kundenavn()}">Kunde</td>
+                <td><span th:text="${r.kundenavn()}">Kunde</span>
+                    <span class="ds-tag" data-size="sm" data-color="warning" th:if="${f.erKreditnota()}">Kreditnota</span></td>
                 <td th:text="${f.kundenummer()}">100200</td>
                 <td th:text="${f.fakturamottakerOrgnr()}">123456789</td>
                 <td class="hoyre" th:text="${@tall.belop(f.sumBelop())}">0,00</td>

@@ -146,7 +146,7 @@ class KorrigeringskjoringIT extends BillingFixture {
         assertThatThrownBy(() -> genererKorrigering(sammenligningId,
                 List.of(sammenligning.endringer().getFirst().id()), "Volum rettet"))
                 .isInstanceOf(Regelbrudd.class)
-                .hasMessageContaining("OQ-6");
+                .hasMessageContaining("Krediter og fakturer på nytt");
         // «Velg alle» leaves out what a delta cannot correct; here that is everything.
         assertThatThrownBy(() -> tjeneste.genererKorrigeringForKunder(sammenligningId, null, true, "Alt"))
                 .isInstanceOf(Regelbrudd.class)
@@ -160,7 +160,7 @@ class KorrigeringskjoringIT extends BillingFixture {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(
                         "Fakturareferanse: «REF-V1» → «REF-NY»")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("KN1")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Kan ikke tas med ennå")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Bare med «Krediter og fakturer på nytt».")));
     }
 
     @Test

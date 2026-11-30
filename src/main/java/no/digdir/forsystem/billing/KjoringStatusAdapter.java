@@ -55,21 +55,24 @@ class KjoringStatusAdapter implements KjoringStatusPort {
 
     @Override
     public Map<String, FakturertKunde> fakturerteKunder(LocalDate periode) {
-        // Newest exported version first; per orgnr only the rows of the first version that invoiced it count.
+        // Newest exported version first; per orgnr only the rows of the first version that invoiced it count. A credit
+        // note carries the values it reverses, so it decides the version but adds no values: after credit and new
+        // invoice the customer stands with the new invoice's values, and with none if it was only credited.
         Map<String, Integer> versjonPerOrgnr = new LinkedHashMap<>();
         Map<String, List<TreeSet<String>>> verdier = new LinkedHashMap<>();
         jdbc.query("""
                 select f.organisasjonsnummer, f.kundenavn, f.kundenummer, l.id as linje_id, l.fakturareferanse,
-                       l.bestillingsnummer, k.versjon
+                       l.bestillingsnummer, k.versjon, f.krediterer_faktura_id
                   from faktura f
                   join fakturakjoring k on k.id = f.kjoring_id
                   left join fakturalinje l on l.faktura_id = f.id
-                 where k.periode = ? and k.status = 'EKSPORTERT'
+                 where k.periode = ? and k.status = 'EKSPORTERT' and k.type in ('ORDINAER', 'KORRIGERING')
                  order by k.versjon desc, f.id, l.id
                 """, rs -> {
             String orgnr = rs.getString("organisasjonsnummer");
             int versjon = rs.getInt("versjon");
-            if (versjonPerOrgnr.computeIfAbsent(orgnr, o -> versjon) != versjon) {
+            if (versjonPerOrgnr.computeIfAbsent(orgnr, o -> versjon) != versjon
+                    || rs.getObject("krediterer_faktura_id") != null) {
                 return;
             }
             List<TreeSet<String>> felt = verdier.computeIfAbsent(orgnr, o -> {

@@ -30,6 +30,8 @@ final class Aktivitetstekst {
             Map.entry("LASTET_NED", "Lastet ned"),
             Map.entry("AKSEPTERTE_FUNN", "Aksepterte funn i"),
             Map.entry("ANGRET_AKSEPT", "Angret aksept av funn i"),
+            Map.entry("GJENOPPRETTET", "Gjenopprettet kunde i"),
+            Map.entry("ENDRET_KREDITERT_FAKTURANUMMER", "Endret fakturanummer som krediteres i"),
             Map.entry("NULLSTILTE", "Nullstilte"));
 
     private static final Map<String, String> ENTITET = Map.ofEntries(

@@ -47,6 +47,24 @@ Deviations from the design below, decided while implementing:
 - Carry-over compares a fingerprint of the customer deviation (categories, invoiced and candidate values,
   and each product change's old/new value) with the latest earlier comparison of the same candidate.
 
+## As built (stories 5–6)
+
+- V22 adds `fakturakjoring.korrigeringsmetode` (DIFFERANSE/KREDIT_OG_NY, required on corrections, existing ones
+  backfilled DIFFERANSE), `faktura.krediterer_faktura_id` and `kreditert_fakturanummer` (≤ 100, only on credit
+  notes) and `fakturalinje.krediterer_linje_id`. The one-invoice-per-(run, orgnr, kundenummer) constraint now
+  applies to ordinary invoices only; a credit note is unique per (run, credited invoice).
+- `FakturakjoringService.genererKorrigeringForKunder` takes the method. KREDIT_OG_NY writes credit notes first
+  (ordre 1…n, from `FakturaRepository.ukrediterteFakturaer`: exported invoices of the month's ordinary and
+  correction runs that are not credit notes and not credited by an exported credit note), then builds the new
+  invoices with the ordinary `bygg` from the candidate's rows for the ticked customers (usage lines, threshold and
+  month-to-month checks skipped as for any correction). The customers' product changes are recorded on the run,
+  so the effective basis after export is the candidate for them.
+- `KjoringStatusAdapter.fakturerteKunder` lets a credit note decide the version but not the values, and ignores
+  settlement runs, so after export the customer is compared with its new invoice only.
+- `settKreditertFakturanummer` stores the number while GENERERT, audit-logs it (ENDRET_KREDITERT_FAKTURANUMMER) and
+  removes or restores the MANGLER_KREDITERT_FAKTURANUMMER warning.
+- Nothing is written to LG04: export of corrections stays refused (`TODO(OQ-6)`).
+
 ## Technical Context
 
 **Language/Version**: Java 21
@@ -139,13 +157,11 @@ on `bruksdata_endring` are filled for its changes too, so specs/007's generation
 (`avvistAt() != null`) keeps working. Restore clears both and logs `Handling.GJENOPPRETTET` (new
 audit action) with the reason of the original dismissal in the details.
 
-### Method seam (stories 5–6)
+### Method (stories 5–6)
 
-`fakturakjoring.korrigeringsmetode` (`DELTA` default for corrections, null for ordinary runs, check
-constraint allowing `DELTA` and `KREDIT_OG_NY`). The service refuses `KREDIT_OG_NY` with
-`TODO(OQ-6)`. No column for the credited invoice number and no credit-invoice link are added now:
-their shape depends on OQ-29 (c, h) (one per customer or per credited invoice). Stories 5–6 get a
-plan amendment when answered.
+Planned as a seam (`DELTA` only, `KREDIT_OG_NY` refused) until OQ-29 was answered on 2026-11-26. Built as
+described under «As built (stories 5–6)»: the method is named `DIFFERANSE`/`KREDIT_OG_NY` (Norwegian domain
+naming), the credited invoice number is one per credit note (OQ-29 c, h).
 
 ### UI
 
