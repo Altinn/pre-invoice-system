@@ -74,7 +74,8 @@ holds the credited invoice number, or its format.
 - Q (a): Credit + new invoice or delta? → A: If one must be chosen, full credit of the previous invoice and a new
   invoice; preferably a choice per correction run. Built: the method is chosen per run, credit preselected.
 - Q (b): Same LG04 file or two? → A: Same file is fine, sent at the same time. Built: credit notes and new invoices
-  in one run.
+  in one run. Follow-up 2026-12-01: to be checked with Regnskap (Økonomi follows up); correction export stays
+  disabled meanwhile.
 - Q (c): Credited invoice number → A: Not mandatory, but wanted. One credit note could in principle settle several
   invoices, but forsystem does not support that: exactly one invoice number in the field. Built: one number per
   credit note, at most 100 characters; missing gives a warning (MANGLER_KREDITERT_FAKTURANUMMER), not a block.
@@ -90,6 +91,8 @@ holds the credited invoice number, or its format.
 - Q (h): Customer invoiced more than once → A: Preferably one credit note per invoice, since only one invoice number
   goes in the field (to be confirmed by VIS); it must at least be possible to credit more than the latest invoice.
   Built: one credit note per invoice not yet credited.
+  Follow-up 2026-12-01: when every correction credits, earlier invoices are already credited and zeroed, so only
+  the latest is credited; `text1` is believed to hold one number. Both match what is built.
 - Q (i): Price → A: Confirmed: the root run's prices.
 
 ## User Scenarios & Testing *(mandatory)*
