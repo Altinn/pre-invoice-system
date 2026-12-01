@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import no.digdir.forsystem.billing.FakturakjoringService;
+import no.digdir.forsystem.billing.Korrigeringsmetode;
 import no.digdir.forsystem.common.Regelbrudd;
 import no.digdir.forsystem.registry.ProduktRepository;
 import no.digdir.forsystem.usage.BruksdataEndring;
@@ -96,6 +97,9 @@ class BruksdataSammenligningController {
         }
         List<KundeRad> velgbare = rader.stream().filter(KundeRad::kanVelges).toList();
         BigDecimal velgbartBelop = velgbare.stream().map(KundeRad::belop).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<KundeRad> krediterbare = rader.stream().filter(KundeRad::kanKrediteres).toList();
+        BigDecimal krediterbartBelop = krediterbare.stream().map(KundeRad::belop)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         model.addAttribute("resultat", resultat);
         model.addAttribute("sammenligning", resultat.sammenligning());
@@ -109,6 +113,9 @@ class BruksdataSammenligningController {
         model.addAttribute("perKategori", perKategori);
         model.addAttribute("antallVelgbare", velgbare.size());
         model.addAttribute("velgbartBelop", velgbartBelop);
+        model.addAttribute("antallKrediterbare", krediterbare.size());
+        model.addAttribute("krediterbartBelop", krediterbartBelop);
+        model.addAttribute("metoder", Korrigeringsmetode.values());
         model.addAttribute("kategorier", Kundeavvikskategori.values());
         model.addAttribute("side", gyldigSide);
         model.addAttribute("antallSider", antallSider);
@@ -151,12 +158,13 @@ class BruksdataSammenligningController {
                           @RequestParam(required = false) List<String> orgnr,
                           @RequestParam(defaultValue = "false") boolean alle,
                           @RequestParam String aarsak,
+                          @RequestParam(defaultValue = "DIFFERANSE") Korrigeringsmetode metode,
                           @RequestParam Long grunnlagKjoringId) {
         var resultat = kandidater.hent(id);
         if (!resultat.sammenligning().grunnlagKjoringId().equals(grunnlagKjoringId)) {
             throw new Regelbrudd("Grunnlaget er endret siden sammenligningen ble åpnet. Sammenlign på nytt.");
         }
-        var kjoring = kjoringer.genererKorrigeringForKunder(id, orgnr, alle, aarsak);
+        var kjoring = kjoringer.genererKorrigeringForKunder(id, orgnr, alle, aarsak, metode);
         return "redirect:/kjoringer/" + kjoring.id();
     }
 }

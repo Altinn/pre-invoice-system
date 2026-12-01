@@ -58,6 +58,19 @@ public record KundeRad(Kundeavvik avvik, List<BruksdataEndring> endringer, Map<L
         return !avvik.erAvvist() && !endringer.isEmpty() && !hindrerDifferanse();
     }
 
+    /**
+     * Whether credit and new invoice can take this customer: also a changed fakturareferanse, bestillingsnummer or
+     * kundenummer without product changes (OQ-29 e). A changed name alone is not in the invoice file.
+     */
+    public boolean kanKrediteres() {
+        return !avvik.erAvvist() && (!endringer.isEmpty() || hindrerDifferanse());
+    }
+
+    /** Only credit and new invoice can take this customer. */
+    public boolean bareKreditering() {
+        return kanKrediteres() && !kanVelges();
+    }
+
     public boolean hindrerDifferanse() {
         return !avvik.hindrerDifferanse().isEmpty();
     }

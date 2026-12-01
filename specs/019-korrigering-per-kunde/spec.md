@@ -4,7 +4,8 @@
 
 **Created**: 2026-11-24
 
-**Status**: Stories 1–4 implemented; stories 5–6 specified as seams, gated on OQ-6 and OQ-29
+**Status**: Stories 1–6 implemented (OQ-29 answered 2026-11-26); exporting a correction stays gated on how a credit
+note is written in LG04 (OQ-6)
 
 **Input**: Ticket from Økonomi about corrections (summarised in English; the ticket is the authority):
 
@@ -67,6 +68,32 @@ holds the credited invoice number, or its format.
 - Q: Does versioning start at export or when a run is generated? → A: Unchanged for now: at export
   (ticket item 1 and the current code). Asked again in OQ-29 (d) because «avvik mot forrige
   kjøring» could also mean a generated, not yet exported run.
+
+### Session 2026-11-26 (Økonomi's answers to OQ-29)
+
+- Q (a): Credit + new invoice or delta? → A: If one must be chosen, full credit of the previous invoice and a new
+  invoice; preferably a choice per correction run. Built: the method is chosen per run, credit preselected.
+- Q (b): Same LG04 file or two? → A: Same file is fine, sent at the same time. Built: credit notes and new invoices
+  in one run. Follow-up 2026-12-01: to be checked with Regnskap (Økonomi follows up); correction export stays
+  disabled meanwhile.
+- Q (c): Credited invoice number → A: Not mandatory, but wanted. One credit note could in principle settle several
+  invoices, but forsystem does not support that: exactly one invoice number in the field. Built: one number per
+  credit note, at most 100 characters; missing gives a warning (MANGLER_KREDITERT_FAKTURANUMMER), not a block.
+- Q (d): Versioning start → A: At export, as today. A run that is not exported is discarded and the import replaced.
+- Q (e): Reference-only change → A: Credit and new invoice if the customer requires it; Unit4 cannot be corrected
+  directly. Built: such customers can be ticked with credit and new invoice; they are not corrected unless ticked.
+- Q (f): Categories → A: «Endret» is wanted when quantity or amount changed, with a description saying so. A changed
+  kundenummer or name is rather a combination of «Fjernet» and «Lagt til». Built: the description is shown; credit
+  and new invoice credits the old kundenummer and invoices the new one, which is that combination. The category
+  «Endret kundenummer» stays so the reason is visible. A name alone is not in the LG04 file and is not corrected.
+- Q (g): Whole customer or products → A: The whole customer is enough with credit and new invoice (to be
+  double-checked within Økonomi). Unchanged.
+- Q (h): Customer invoiced more than once → A: Preferably one credit note per invoice, since only one invoice number
+  goes in the field (to be confirmed by VIS); it must at least be possible to credit more than the latest invoice.
+  Built: one credit note per invoice not yet credited.
+  Follow-up 2026-12-01: when every correction credits, earlier invoices are already credited and zeroed, so only
+  the latest is credited; `text1` is believed to hold one number. Both match what is built.
+- Q (i): Price → A: Confirmed: the root run's prices.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -214,7 +241,7 @@ with B; compare again: nothing pending, C listed under «Avvist».
 
 ---
 
-### User Story 5 — Full credit and new invoice per ticked customer (Priority: P3, gated on OQ-6/OQ-29)
+### User Story 5 — Full credit and new invoice per ticked customer (Priority: P2, built; export gated on OQ-6)
 
 Once Økonomi + VIS confirm the mechanism, the FORVALTER can choose **«Krediter og fakturer på
 nytt»** for a correction. For each ticked customer, forsystem produces a **credit invoice** that
@@ -247,7 +274,7 @@ invoice of +200.00 carrying «Kari»; net 0; both trace to V1's lines and the ca
 
 ---
 
-### User Story 6 — Enter the invoice number being credited (Priority: P3, gated on OQ-6)
+### User Story 6 — Enter the invoice number being credited (Priority: P2, built; LG04 placement gated on OQ-6)
 
 On each credit invoice, the FORVALTER enters, by hand, the Unit4 invoice number being credited
 («Fakturanummer som krediteres»). Forsystem does not know Unit4's invoice numbers; it is copied from
@@ -288,6 +315,12 @@ allowed format of the value, and whether it is mandatory.
 - Dismissing a customer with a pending reference change and product changes dismisses all of them;
   partial dismissal within a customer is not offered (same unit as selection).
 - Version numbering, idempotency, superseding and stale-baseline rules are unchanged from specs/007.
+- Credit and new invoice for a customer invoiced in V1 and in a delta correction V2: two credit notes (one per
+  invoice) and one new invoice. A later credit run credits only the invoices not yet credited by an exported
+  credit note, so the customer's live invoices always sum to what it is invoiced for.
+- A customer removed from the candidate: credit notes only, no new invoice.
+- An invoice from before specs/018 whose lines carry different references is split into several Unit4 invoices
+  (DELT_REFERANSE); its credit note mirrors it and is split the same way, but has one credited-number field.
 
 ## Requirements *(mandatory)*
 
@@ -327,8 +360,8 @@ allowed format of the value, and whether it is mandatory.
   change included, linked to the comparison. (Implemented as: the selected product changes, each
   linked to its customer deviation; a customer is never selected without its changes.)
 - **FR-011**: In delta mode, generation MUST be refused, naming the customers, if any ticked customer
-  has a changed fakturareferanse, bestillingsnummer or kundenummer. The message MUST say this awaits
-  OQ-6; the page links the learning-center article. A changed name alone does not refuse (it is not
+  has a changed fakturareferanse, bestillingsnummer or kundenummer. The message MUST name «Krediter og
+  fakturer på nytt», which can correct them; the page links the learning-center article. A changed name alone does not refuse (it is not
   in the LG04 file), but a customer with nothing but a name change has nothing to correct.
 - **FR-012**: All specs/007 generation rules (reason, stale baseline, one run in progress, zero-krone
   refusal, price version of the root run, version numbering, audit) MUST still hold.
@@ -349,18 +382,24 @@ allowed format of the value, and whether it is mandatory.
 - **FR-017**: Dismissed customers MUST NOT be selectable and MUST be listed separately with who,
   when and why.
 
-**Credit and re-invoice seams (stories 5–6, gated)**
+**Credit and new invoice (stories 5–6)**
 
-- **FR-018**: A correction run MUST record its method. Only **DELTA** is enabled. **KREDIT_OG_NY**
-  MUST NOT be offered until OQ-6/OQ-29 (a, b, h) record the Økonomi + VIS decision and a
-  representative tt02 import has succeeded.
+- **FR-018**: A correction run MUST record its method, **DIFFERANSE** or **KREDIT_OG_NY**, chosen per run
+  (OQ-29 a); the page preselects KREDIT_OG_NY. With KREDIT_OG_NY, each ticked customer gets one credit note per
+  exported invoice of the month not yet credited (OQ-29 h), reversing it line by line with the values it was
+  invoiced with, and one new invoice built from the candidate's usage and customer values at the root run's prices
+  (OQ-29 i). Credit notes and new invoices are in the same run (OQ-29 b). KREDIT_OG_NY also takes customers whose
+  only change is a fakturareferanse, bestillingsnummer or kundenummer (OQ-29 e). Exporting a correction stays
+  closed until OQ-6 settles how a credit note is written in LG04 and a representative tt02 import has succeeded.
 - **FR-019**: The data recorded by FR-004/FR-010 (invoiced customer values per customer and the
   links from each change to the invoiced lines) MUST be sufficient to build a full credit of what
   was invoiced to a customer without reading anything that can change later.
-- **FR-020**: The credited invoice number goes in LG04 `text1` (100 characters, 0-based offset
-  3544, confirmed 2026-11-24); a longer value is refused, never shortened. Which lines carry it,
-  its format and whether it is mandatory MUST NOT be assumed until OQ-6/OQ-29 (c) confirm them
-  (`TODO(OQ-6)`). The existing correction export gate MUST remain closed.
+- **FR-020**: The credited invoice number is entered by hand on each credit note while the run is GENERERT, one
+  number, at most 100 characters (LG04 `text1`, 0-based offset 3544, confirmed 2026-11-24); a longer value or one
+  that cannot be written in Windows-1252 is refused, never shortened. It is wanted but not mandatory (OQ-29 c): a
+  credit note without it has the warning MANGLER_KREDITERT_FAKTURANUMMER, which goes away when a number is entered.
+  Each change is audit-logged. Which lines of the order carry it and its format are not confirmed, so nothing is
+  written to `text1` yet (`TODO(OQ-6)`); the correction export gate MUST remain closed.
 
 **Documentation**
 
@@ -378,11 +417,10 @@ allowed format of the value, and whether it is mandatory.
   customer-level categories, its product changes, its status (pending, selected into a run,
   dismissed) and, if dismissed, who/when/why.
 - **Usage change** (specs/007): one product change; now belongs to a customer deviation.
-- **Correction run** (specs/007): gains a method (DELTA; KREDIT_OG_NY reserved) and records selected
-  customers.
-- **Credit invoice** (reserved, story 5–6): an invoice in a correction that reverses a customer's
-  invoiced lines, linked to the invoice(s) it credits, to its paired new invoice, and carrying the
-  manually entered credited invoice number.
+- **Correction run** (specs/007): gains a method (DIFFERANSE or KREDIT_OG_NY) and records the selected
+  customers' product changes.
+- **Credit note** (story 5–6): an invoice in a correction that reverses one earlier invoice in full, linked to it
+  (and each line to the line it reverses), carrying the manually entered credited invoice number.
 
 ## Success Criteria *(mandatory)*
 
@@ -408,10 +446,15 @@ allowed format of the value, and whether it is mandatory.
   export is OQ-29 (d).
 - One correction in progress per period remains; the ticket asks for corrections in sequence, not in
   parallel.
-- Correction export stays behind the existing gate until OQ-6 is answered; stories 1–4 are useful
-  without it (review, dry-run, preparing Økonomi's decision).
+- Correction export stays behind the existing gate until OQ-6 settles the LG04 form of a credit note; stories
+  1–6 are useful without it (review, dry-run, entering the credited invoice numbers).
 
 ## Open questions for Økonomi / VIS (recorded as OQ-29 in docs/07)
+
+Answered 2026-11-26 (see Clarifications). Still open, for VIS: how a credit note is written in LG04 (negative
+amounts on an ordinary invoice, or another transaction or order type); whether `text1` goes on the order's header
+line or every line, and its format; confirmation of (h) one credit note per invoice. For Økonomi: confirmation of
+(g). The original questions:
 
 - **(a) Mechanism**: full credit of the previous invoice + new invoice, or a delta invoice (only the
   difference, positive or negative)? One for all cases, or chosen per correction?

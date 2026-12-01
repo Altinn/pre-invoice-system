@@ -29,3 +29,5 @@ MANGLER_FAKTURAREFERANSE: |
   Åpne listen **Fakturaer uten fakturareferanse** lenger ned på fanen Kontroller. Den viser hvilke kunder som mangler referanse, og kan lastes ned. Referansen rettes i CRM og kommer med neste import fra datavarehuset, se [Rett kundedata](../slik-gjor-du/rett-kundedata.md). Om feltet skal være obligatorisk, er ikke avklart (OQ-15), så funnet er en advarsel.
 UNDER_TERSKEL: |
   Se listen **Faktureres ikke (under terskelverdi)** på fanen **Fakturaer**. Vanligvis er det ingenting å rette: kundene får ingen faktura denne måneden, og beløpene overføres ikke. Terskelverdien står på prisversjonen og er låst når den er aktiv, se [Endre pris eller terskelverdi](../slik-gjor-du/endre-pris-eller-terskelverdi.md). Hva som skal skje med beløp under terskelen, er ikke avklart (OQ-22).
+MANGLER_KREDITERT_FAKTURANUMMER: |
+  Finn fakturanummeret i Unit4 for fakturaen som krediteres. Åpne kreditnotaen under **Fakturaer**, skriv nummeret i feltet **Fakturanummer som krediteres** og trykk **Lagre**. Da forsvinner funnet. Finner du ikke nummeret, kan du krysse av for **Funn akseptert**: feltet er ønsket, men ikke påkrevd.

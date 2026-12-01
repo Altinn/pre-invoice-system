@@ -288,12 +288,27 @@ class FakturakjoringController {
         return "redirect:/kjoringer/" + id;
     }
 
+    /** The Unit4 invoice number a credit note settles against, entered by hand (specs/019 story 6). */
+    @PostMapping("/{id}/faktura/{fakturaId}/kreditert-fakturanummer")
+    String kreditertFakturanummer(@PathVariable Long id, @PathVariable Long fakturaId,
+                                  @RequestParam(required = false) String nummer) {
+        kjoringer.settKreditertFakturanummer(id, fakturaId, nummer);
+        return "redirect:/kjoringer/" + id + "/faktura/" + fakturaId;
+    }
+
     @GetMapping("/{id}/faktura/{fakturaId}")
     String faktura(@PathVariable Long id, @PathVariable Long fakturaId, Model model) {
         var produktNavn = produkter.alle().stream()
                 .collect(Collectors.toMap(p -> p.id(), p -> p.navn()));
         model.addAttribute("kjoring", kjoringer.hent(id));
-        model.addAttribute("faktura", kjoringer.hentFaktura(fakturaId));
+        var faktura = kjoringer.hentFaktura(fakturaId);
+        model.addAttribute("faktura", faktura);
+        if (faktura.erKreditnota()) {
+            // The invoice this credit note reverses and the run that made it (specs/019 story 5).
+            var kreditert = kjoringer.hentFaktura(faktura.kreditererFakturaId());
+            model.addAttribute("kreditert", kreditert);
+            model.addAttribute("kreditertKjoring", kjoringer.hent(kreditert.kjoringId()));
+        }
         var linjer = kjoringer.linjer(fakturaId);
         model.addAttribute("linjer", linjer);
         // The reference once, in the header; several only when the invoice is split (DELT_REFERANSE).

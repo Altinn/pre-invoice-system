@@ -58,7 +58,14 @@ public enum Kontrollkode {
     /** Customers whose monthly total is not over the price version's threshold get no invoice (specs/011, OQ-22). */
     UNDER_TERSKEL(Alvorlighet.ADVARSEL,
             "Kundens samlede beløp i perioden er ikke over terskelverdien i prisversjonen, så kunden faktureres ikke "
-                    + "denne måneden. Se listen under Fakturaer.");
+                    + "denne måneden. Se listen under Fakturaer."),
+    /**
+     * A credit note without the Unit4 invoice number it settles against (specs/019 story 6). Not mandatory, but
+     * wanted by Økonomi (OQ-29 c), so a warning; it goes away when the number is entered.
+     */
+    MANGLER_KREDITERT_FAKTURANUMMER(Alvorlighet.ADVARSEL,
+            "Kreditnotaen har ikke fakturanummeret fra Unit4 som den krediterer. Det er ikke påkrevd, men Økonomi "
+                    + "ønsker det.");
 
     private final Alvorlighet alvorlighet;
     private final String definisjon;

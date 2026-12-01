@@ -150,23 +150,33 @@ public class FakturakjoringService {
         return kjoring;
     }
 
-    /**
-     * Generate a delta correction for the ticked customers (specs/019 FR-009): every pending product change of
-     * each customer. {@code alle} ticks every customer of the comparison a delta can correct, also those on other
-     * pages.
-     */
+    /** A delta correction for the ticked customers; see the method-taking variant. */
     @Transactional
     public Fakturakjoring genererKorrigeringForKunder(Long sammenligningId, List<String> orgnr, boolean alle,
                                                       String aarsak) {
+        return genererKorrigeringForKunder(sammenligningId, orgnr, alle, aarsak, Korrigeringsmetode.DIFFERANSE);
+    }
+
+    /**
+     * Generate a correction for the ticked customers (specs/019 FR-009, FR-018). {@code alle} ticks every customer
+     * of the comparison the method can correct, also those on other pages. DIFFERANSE takes every pending product
+     * change of each customer; KREDIT_OG_NY credits each earlier invoice of the customer and invoices it again from
+     * the candidate, which also corrects a changed fakturareferanse, bestillingsnummer or kundenummer.
+     */
+    @Transactional
+    public Fakturakjoring genererKorrigeringForKunder(Long sammenligningId, List<String> orgnr, boolean alle,
+                                                      String aarsak, Korrigeringsmetode metode) {
+        Korrigeringsmetode valgtMetode = metode == null ? Korrigeringsmetode.DIFFERANSE : metode;
+        boolean kreditering = valgtMetode == Korrigeringsmetode.KREDIT_OG_NY;
         List<Kundeavvik> avvik = kundeavvik.findBySammenligningIdOrderByOrganisasjonsnummer(sammenligningId);
+        Set<Long> medEndring = endringer.findBySammenligningIdOrderById(sammenligningId).stream()
+                .filter(e -> e.avvistAt() == null).map(BruksdataEndring::kundeavvikId)
+                .collect(Collectors.toSet());
         List<Kundeavvik> valgte;
         if (alle) {
-            // «Velg alle» means every customer a delta can correct; the others cannot be ticked on the page.
-            Set<Long> medEndring = endringer.findBySammenligningIdOrderById(sammenligningId).stream()
-                    .filter(e -> e.avvistAt() == null).map(BruksdataEndring::kundeavvikId)
-                    .collect(Collectors.toSet());
+            // «Velg alle» means every customer the method can correct; the others cannot be ticked on the page.
             valgte = avvik.stream().filter(a -> !a.erAvvist())
-                    .filter(a -> a.hindrerDifferanse().isEmpty() && medEndring.contains(a.id())).toList();
+                    .filter(a -> kanKorrigeres(a, medEndring.contains(a.id()), kreditering)).toList();
         } else {
             Set<String> onsket = orgnr == null ? Set.of() : new LinkedHashSet<>(orgnr);
             valgte = avvik.stream().filter(a -> onsket.contains(a.organisasjonsnummer())).toList();
@@ -182,32 +192,48 @@ public class FakturakjoringService {
             throw new Regelbrudd("Disse kundene er avvist og kan ikke tas med: " + kunder(avviste)
                     + ". Gjenopprett dem først.");
         }
-        avvisKundeverdiendringer(valgte);
+        if (!kreditering) {
+            avvisKundeverdiendringer(valgte);
+        }
         Set<Long> valgteIder = valgte.stream().map(Kundeavvik::id).collect(Collectors.toSet());
         List<BruksdataEndring> kundenesEndringer = endringer.findBySammenligningIdOrderById(sammenligningId).stream()
                 .filter(e -> valgteIder.contains(e.kundeavvikId()) && e.avvistAt() == null).toList();
-        Set<Long> medEndring = kundenesEndringer.stream().map(BruksdataEndring::kundeavvikId)
-                .collect(Collectors.toSet());
-        List<Kundeavvik> utenEndring = valgte.stream().filter(a -> !medEndring.contains(a.id())).toList();
+        List<Kundeavvik> utenEndring = valgte.stream()
+                .filter(a -> !kanKorrigeres(a, medEndring.contains(a.id()), kreditering)).toList();
         if (!utenEndring.isEmpty()) {
             // Only a changed name: it is not in the invoice file, so there is nothing a correction could change.
             throw new Regelbrudd("Disse kundene har ingen endring i bruk som kan korrigeres: "
                     + kunder(utenEndring) + ". Fjern krysset for dem.");
+        }
+        if (kreditering) {
+            return genererKreditering(sammenligningId, valgte, kundenesEndringer, aarsak);
         }
         return genererKorrigering(sammenligningId,
                 kundenesEndringer.stream().map(BruksdataEndring::id).toList(), aarsak);
     }
 
     /**
+     * Whether the method can correct this customer: a delta needs product changes and no changed customer value;
+     * credit and new invoice also takes a changed fakturareferanse, bestillingsnummer or kundenummer (OQ-29 e). A
+     * changed name alone is never corrected: it is not in the invoice file.
+     */
+    static boolean kanKorrigeres(Kundeavvik a, boolean harEndring, boolean kreditering) {
+        if (kreditering) {
+            return harEndring || !a.hindrerDifferanse().isEmpty();
+        }
+        return harEndring && a.hindrerDifferanse().isEmpty();
+    }
+
+    /**
      * A delta cannot correct a changed fakturareferanse, bestillingsnummer or kundenummer: the delta invoice would
-     * carry the new value while the invoice it corrects carried the old one (specs/019 FR-011). Awaits the credit
-     * mechanism, TODO(OQ-6).
+     * carry the new value while the invoice it corrects carried the old one (specs/019 FR-011). Credit and new
+     * invoice can.
      */
     private void avvisKundeverdiendringer(List<Kundeavvik> valgte) {
         List<Kundeavvik> hindret = valgte.stream().filter(a -> !a.hindrerDifferanse().isEmpty()).toList();
         if (!hindret.isEmpty()) {
             throw new Regelbrudd("Endret fakturareferanse, bestillingsnummer eller kundenummer kan ikke korrigeres "
-                    + "med differanser før avregningsmåten er avklart med Økonomi (OQ-6). Fjern krysset for "
+                    + "med differanser. Velg «" + Korrigeringsmetode.KREDIT_OG_NY.tekst() + "», eller fjern krysset for "
                     + kunder(hindret) + ".");
         }
     }
@@ -248,15 +274,18 @@ public class FakturakjoringService {
         return ut;
     }
 
-    /** Generate a draft containing only the explicitly selected signed differences. */
-    @Transactional
-    public Fakturakjoring genererKorrigering(Long sammenligningId, List<Long> endringIder, String aarsak) {
+    /** What every correction starts from: the open comparison, the run it corrects, the candidate and prices. */
+    private record Korrigeringsgrunnlag(BruksdataSammenligning sammenligning, Fakturakjoring grunnlag,
+                                        BruksdataImport kandidat, Prisversjon prisversjon) {
+    }
+
+    /**
+     * Lock the period and check that a correction can be made: a reason, an open comparison against the latest
+     * exported run, and no run in progress.
+     */
+    private Korrigeringsgrunnlag forberedKorrigering(Long sammenligningId, String aarsak) {
         if (aarsak == null || aarsak.isBlank()) {
             throw new Regelbrudd("Skriv hvorfor korrigeringen opprettes");
-        }
-        List<Long> unikeIder = endringIder == null ? List.of() : endringIder.stream().distinct().toList();
-        if (unikeIder.isEmpty()) {
-            throw new Regelbrudd("Velg minst én endring som skal være med i korrigeringen");
         }
         BruksdataSammenligning foerLaas = sammenligninger.findById(sammenligningId)
                 .orElseThrow(() -> new Regelbrudd("Fant ikke sammenligning " + sammenligningId));
@@ -277,6 +306,60 @@ public class FakturakjoringService {
             throw new Regelbrudd("Det finnes allerede en pågående kjøring for "
                     + new Periode(sammenligning.periode()).norskLabel());
         }
+        BruksdataImport kandidat = usageImports.findById(sammenligning.kandidatImportId())
+                .orElseThrow(() -> new Regelbrudd("Fant ikke kandidatimport " + sammenligning.kandidatImportId()));
+        Prisversjon prisversjon = prisversjoner.findById(grunnlag.prisversjonId())
+                .orElseThrow(() -> new Regelbrudd("Fant ikke prisversjonen fra " + grunnlag.versjonLabel()));
+        return new Korrigeringsgrunnlag(sammenligning, grunnlag, kandidat, prisversjon);
+    }
+
+    /** Save the GENERERT correction run and the product changes it takes. */
+    private Fakturakjoring opprettKorrigeringskjoring(Korrigeringsgrunnlag k, Korrigeringsmetode metode,
+                                                      String aarsak, List<Long> endringIder) {
+        BruksdataSammenligning sammenligning = k.sammenligning();
+        int versjon = versjoner.neste(sammenligning.periode());
+        Long forrigeId = kjoringer.findFirstByPeriodeOrderByVersjonDesc(sammenligning.periode())
+                .map(Fakturakjoring::id).orElse(k.grunnlag().id());
+        String bruker = brukerContext.naavaerendeBruker();
+        OffsetDateTime naa = OffsetDateTime.now();
+        Fakturatekster tekster = Fakturatekster.standard(new Periode(sammenligning.periode()));
+        Fakturakjoring kjoring = kjoringer.save(new Fakturakjoring(null, sammenligning.periode(),
+                Kjoringstatus.GENERERT.name(), k.prisversjon().id(), k.kandidat().id(), bruker, naa,
+                null, null, null, Kjoringstype.KORRIGERING.name(), versjon, forrigeId,
+                aarsak.trim(), sammenligning.id(), tekster.topptekst(), tekster.bunntekst(),
+                tekster.varReferanse(), metode.name()));
+        if (!endringIder.isEmpty()) {
+            valgteEndringer.lagre(kjoring.id(), endringIder, bruker, naa);
+        }
+        return kjoring;
+    }
+
+    /** Close the comparison and the candidate once its correction run exists, and log the run. */
+    private void avsluttKorrigering(Korrigeringsgrunnlag k, Fakturakjoring kjoring, Map<String, Object> detaljer) {
+        sammenligninger.save(k.sammenligning().medStatus(Sammenligningstatus.KJORING_OPPRETTET.name(), null));
+        usageImports.save(k.kandidat().medStatus(Importstatus.BEHANDLET.name()));
+        Map<String, Object> alle = new LinkedHashMap<>();
+        alle.put("periode", new Periode(k.sammenligning().periode()).toString());
+        alle.put("versjon", kjoring.versjon());
+        alle.put("type", Kjoringstype.KORRIGERING.name());
+        alle.put("metode", kjoring.korrigeringsmetode());
+        alle.put("sammenligningId", k.sammenligning().id());
+        alle.putAll(detaljer);
+        audit.logg(Handling.GENERERTE, "FAKTURAKJORING", kjoring.id(), alle);
+    }
+
+    /** Generate a draft containing only the explicitly selected signed differences. */
+    @Transactional
+    public Fakturakjoring genererKorrigering(Long sammenligningId, List<Long> endringIder, String aarsak) {
+        if (aarsak == null || aarsak.isBlank()) {
+            throw new Regelbrudd("Skriv hvorfor korrigeringen opprettes");
+        }
+        List<Long> unikeIder = endringIder == null ? List.of() : endringIder.stream().distinct().toList();
+        if (unikeIder.isEmpty()) {
+            throw new Regelbrudd("Velg minst én endring som skal være med i korrigeringen");
+        }
+        Korrigeringsgrunnlag k = forberedKorrigering(sammenligningId, aarsak);
+        BruksdataSammenligning sammenligning = k.sammenligning();
 
         List<BruksdataEndring> valgte = endringer.findAllById(unikeIder);
         if (valgte.size() != unikeIder.size()
@@ -286,22 +369,9 @@ public class FakturakjoringService {
         }
         Set<Long> kundeIder = valgte.stream().map(BruksdataEndring::kundeavvikId).collect(Collectors.toSet());
         avvisKundeverdiendringer(kundeavvik.findAllById(kundeIder));
-        BruksdataImport kandidat = usageImports.findById(sammenligning.kandidatImportId())
-                .orElseThrow(() -> new Regelbrudd("Fant ikke kandidatimport " + sammenligning.kandidatImportId()));
-        Prisversjon prisversjon = prisversjoner.findById(grunnlag.prisversjonId())
-                .orElseThrow(() -> new Regelbrudd("Fant ikke prisversjonen fra " + grunnlag.versjonLabel()));
-        int versjon = versjoner.neste(sammenligning.periode());
-        Long forrigeId = kjoringer.findFirstByPeriodeOrderByVersjonDesc(sammenligning.periode())
-                .map(Fakturakjoring::id).orElse(grunnlag.id());
-        String bruker = brukerContext.naavaerendeBruker();
-        OffsetDateTime naa = OffsetDateTime.now();
-        Fakturatekster tekster = Fakturatekster.standard(new Periode(sammenligning.periode()));
-        Fakturakjoring kjoring = kjoringer.save(new Fakturakjoring(null, sammenligning.periode(),
-                Kjoringstatus.GENERERT.name(), prisversjon.id(), kandidat.id(), bruker, naa,
-                null, null, null, Kjoringstype.KORRIGERING.name(), versjon, forrigeId,
-                aarsak.trim(), sammenligning.id(), tekster.topptekst(), tekster.bunntekst(),
-                tekster.varReferanse()));
-        valgteEndringer.lagre(kjoring.id(), unikeIder, bruker, naa);
+        BruksdataImport kandidat = k.kandidat();
+        Prisversjon prisversjon = k.prisversjon();
+        Fakturakjoring kjoring = opprettKorrigeringskjoring(k, Korrigeringsmetode.DIFFERANSE, aarsak, unikeIder);
 
         List<Bruksdata> differanser = valgte.stream().map(e -> new Bruksdata(
                 e.id(), kandidat.id(), sammenligning.periode(), e.organisasjonsnummer(), e.produktId(),
@@ -325,14 +395,117 @@ public class FakturakjoringService {
                     + "Kontroller differansene og prisgrunnlaget.");
         }
 
-        sammenligninger.save(sammenligning.medStatus(Sammenligningstatus.KJORING_OPPRETTET.name(), null));
-        usageImports.save(kandidat.medStatus(Importstatus.BEHANDLET.name()));
-        audit.logg(Handling.GENERERTE, "FAKTURAKJORING", kjoring.id(), Map.of(
-                "periode", new Periode(sammenligning.periode()).toString(),
-                "versjon", versjon, "type", Kjoringstype.KORRIGERING.name(),
-                "sammenligningId", sammenligning.id(), "valgteEndringer", valgte.size(),
-                "aarsak", aarsak.trim(), "antallFakturaer", ctx.antallFakturaer));
+        avsluttKorrigering(k, kjoring, Map.of("valgteEndringer", valgte.size(), "aarsak", aarsak.trim(),
+                "antallFakturaer", ctx.antallFakturaer));
         return kjoring;
+    }
+
+    /**
+     * Credit and new invoice (specs/019 story 5, OQ-29 answered 2026-11-26). For each ticked customer: one credit
+     * note per earlier invoice of the month that is not credited yet, each reversing that invoice in full with the
+     * values it was invoiced with (OQ-29 h), and one new invoice built from the candidate's usage for the customer,
+     * priced at the run it corrects (OQ-29 i). Both go in the same run and LG04 file (OQ-29 b). The customer's
+     * product changes are recorded on the run, so the effective basis after export is the candidate for them.
+     */
+    private Fakturakjoring genererKreditering(Long sammenligningId, List<Kundeavvik> valgte,
+                                             List<BruksdataEndring> kundenesEndringer, String aarsak) {
+        Korrigeringsgrunnlag k = forberedKorrigering(sammenligningId, aarsak);
+        LocalDate periode = k.sammenligning().periode();
+        Set<String> orgnr = valgte.stream().map(Kundeavvik::organisasjonsnummer)
+                .collect(Collectors.toCollection(java.util.TreeSet::new));
+        Fakturakjoring kjoring = opprettKorrigeringskjoring(k, Korrigeringsmetode.KREDIT_OG_NY, aarsak,
+                kundenesEndringer.stream().map(BruksdataEndring::id).toList());
+
+        // Credit notes first, one per invoice, in order of customer and the run that made the invoice.
+        Map<Long, Fakturakjoring> kjoringById = new LinkedHashMap<>();
+        List<Kontrollfunn> funnListe = new ArrayList<>();
+        int ordre = 1;
+        int antallKreditnotaer = 0;
+        for (Faktura f : fakturaer.ukrediterteFakturaer(periode, orgnr)) {
+            List<Fakturalinje> krediteres = linjer.findByFakturaIdOrderById(f.id());
+            if (krediteres.stream().allMatch(l -> l.belop().signum() == 0)) {
+                continue; // nothing to credit
+            }
+            Faktura kreditnota = fakturaer.save(new Faktura(null, kjoring.id(), f.organisasjonsnummer(),
+                    UuidV7.naa(), ordre++, f.kundenummer(), f.kundenavn(), f.tilleggstekst(),
+                    f.fakturamottakerOrgnr(), f.sumBelop().negate(), f.id(), null));
+            for (Fakturalinje l : krediteres) {
+                linjer.save(new Fakturalinje(null, kreditnota.id(), l.produktId(), l.beskrivelse(),
+                        l.antall() == null ? null : l.antall().negate(), l.enhetspris(), l.belop().negate(),
+                        l.prisId(), null, l.servicekode(), l.fakturareferanse(), l.bestillingsnummer(), null,
+                        l.id()));
+            }
+            Fakturakjoring kreditert = kjoringById.computeIfAbsent(f.kjoringId(), this::hent);
+            funnListe.add(advarsel(kjoring.id(), kreditnota.id(), Kontrollkode.MANGLER_KREDITERT_FAKTURANUMMER,
+                    "Kreditnota for " + f.kundenavn() + " (" + f.organisasjonsnummer() + "), ordre " + f.ordreNr()
+                            + " i " + kreditert.versjonLabel() + ": skriv inn fakturanummeret fra Unit4 som krediteres."));
+            antallKreditnotaer++;
+        }
+        funn.saveAll(funnListe);
+
+        // Then the new invoices: the candidate's usage for the ticked customers, with the candidate's customer values.
+        List<Bruksdata> bruk = usage.rader(k.kandidat().id()).stream()
+                .filter(b -> orgnr.contains(b.organisasjonsnummer())).toList();
+        var ctx = new Byggekontekst(new Periode(periode), k.prisversjon(), kjoring.id(),
+                List.of(k.kandidat().id()), true);
+        ctx.kreditOgNy = true;
+        ctx.forsteOrdre = ordre;
+        bygg(ctx, bruk);
+        if (antallKreditnotaer == 0 && ctx.antallFakturaer == 0) {
+            throw new Regelbrudd("Korrigeringen ga verken kreditnotaer eller nye fakturaer for de valgte kundene");
+        }
+        avsluttKorrigering(k, kjoring, Map.of("valgteKunder", orgnr.size(), "valgteEndringer",
+                kundenesEndringer.size(), "aarsak", aarsak.trim(), "antallKreditnotaer", antallKreditnotaer,
+                "antallFakturaer", ctx.antallFakturaer));
+        return kjoring;
+    }
+
+    /**
+     * Enter or change the Unit4 invoice number a credit note settles against (specs/019 story 6, OQ-29 c). One
+     * number, at most 100 characters (LG04 text1); a longer value is refused, never shortened. Not mandatory, but
+     * wanted: without it the credit note has a MANGLER_KREDITERT_FAKTURANUMMER warning. Only while GENERERT.
+     */
+    @Transactional
+    public Faktura settKreditertFakturanummer(Long kjoringId, Long fakturaId, String nummer) {
+        Fakturakjoring kj = hentForOppdatering(kjoringId);
+        if (!Kjoringstatus.GENERERT.name().equals(kj.status())) {
+            throw new Regelbrudd("Fakturanummeret kan bare endres mens kjøringen venter på godkjenning (status er "
+                    + kj.status() + ")");
+        }
+        Faktura f = fakturaer.findById(fakturaId).filter(x -> kjoringId.equals(x.kjoringId()))
+                .orElseThrow(() -> new Regelbrudd("Fant ikke faktura " + fakturaId + " i kjøringen"));
+        if (!f.erKreditnota()) {
+            throw new Regelbrudd("Bare en kreditnota har fakturanummer som krediteres");
+        }
+        String ny = nummer == null || nummer.isBlank() ? null : nummer.strip();
+        if (ny != null && ny.length() > Faktura.MAKS_KREDITERT_FAKTURANUMMER) {
+            throw new Regelbrudd("Fakturanummeret er " + ny.length() + " tegn. LG04-filen har plass til "
+                    + Faktura.MAKS_KREDITERT_FAKTURANUMMER + " tegn.");
+        }
+        if (ny != null && !java.nio.charset.Charset.forName("windows-1252").newEncoder().canEncode(ny)) {
+            throw new Regelbrudd("Fakturanummeret har tegn som ikke kan skrives i LG04-filen");
+        }
+        if (Objects.equals(ny, f.kreditertFakturanummer())) {
+            return f;
+        }
+        Faktura lagret = fakturaer.save(f.medKreditertFakturanummer(ny));
+        // The warning follows the value: gone when a number is entered, back (not accepted) when it is removed.
+        List<Kontrollfunn> gamle = funn.findByKjoringIdAndKodeOrderById(kjoringId,
+                Kontrollkode.MANGLER_KREDITERT_FAKTURANUMMER.name()).stream()
+                .filter(x -> fakturaId.equals(x.fakturaId())).toList();
+        if (ny != null) {
+            funn.deleteAll(gamle);
+        } else if (gamle.isEmpty()) {
+            funn.save(advarsel(kjoringId, fakturaId, Kontrollkode.MANGLER_KREDITERT_FAKTURANUMMER,
+                    "Kreditnota for " + f.kundenavn() + " (" + f.organisasjonsnummer() + "), ordre " + f.ordreNr()
+                            + ": skriv inn fakturanummeret fra Unit4 som krediteres."));
+        }
+        Map<String, Object> detaljer = new LinkedHashMap<>();
+        detaljer.put("fakturaId", fakturaId);
+        detaljer.put("fra", f.kreditertFakturanummer() == null ? "" : f.kreditertFakturanummer());
+        detaljer.put("til", ny == null ? "" : ny);
+        audit.logg(Handling.ENDRET_KREDITERT_FAKTURANUMMER, "FAKTURAKJORING", kjoringId, detaljer);
+        return lagret;
     }
 
     /**
@@ -457,6 +630,8 @@ public class FakturakjoringService {
                 .thenComparing(Bruksdata::type)
                 .thenComparing(b -> b.id() == null ? 0L : b.id()));
 
+        // A delta correction's rows are product changes (bruksdata_endring ids); everything else is usage.
+        boolean deltalinjer = ctx.korrigering && !ctx.kreditOgNy;
         for (Bruksdata b : sortert) {
             Produkt p = produktById.get(b.produktId());
             BruksdataKunde k = kundeByOrgnr.get(b.organisasjonsnummer());
@@ -499,7 +674,7 @@ public class FakturakjoringService {
                 enhetspris = pris.enhetspris();
                 prisId = pris.id();
                 belop = antall.multiply(enhetspris).setScale(2, RoundingMode.HALF_UP);
-                beskrivelse = (ctx.korrigering ? "Korrigering av " : "Bruk av ")
+                beskrivelse = (deltalinjer ? "Korrigering av " : "Bruk av ")
                         + p.navn() + " " + ctx.periode.norskLabel();
             } else {
                 belop = (b.belop() == null ? BigDecimal.ZERO : b.belop()).setScale(2, RoundingMode.HALF_UP);
@@ -508,7 +683,7 @@ public class FakturakjoringService {
 
             Referansepar ref = Referansepar.av(k.fakturareferanse(), k.bestillingsnummer());
             var linje = new LinjeUtkast(p.id(), p.kode(), b.type(), beskrivelse, antall, enhetspris, belop,
-                    prisId, ctx.korrigering ? null : b.id(), ctx.korrigering ? b.id() : null, null,
+                    prisId, deltalinjer ? null : b.id(), deltalinjer ? b.id() : null, null,
                     ref.fakturareferanse(), ref.bestillingsnummer());
 
             Gruppe g = new Gruppe(k.organisasjonsnummer(), k.kundenummer());
@@ -593,7 +768,7 @@ public class FakturakjoringService {
 
         Map<String, BigDecimal> sumPerKunde = new LinkedHashMap<>();
         Map<String, Long> forsteFakturaPerKunde = new LinkedHashMap<>();
-        int ordre = 1;
+        int ordre = ctx.forsteOrdre;
         for (Gruppe g : sorterteGrupper) {
             Gruppedata data = grupper.get(g);
             data.linjer.sort(Comparator.comparing((LinjeUtkast l) -> l.produktKode).thenComparing(l -> l.type));
@@ -1083,6 +1258,13 @@ public class FakturakjoringService {
         final Map<Long, BigDecimal> justeringer;
         final int aar;
         final boolean avregning;
+        /**
+         * The new invoices of a credit-and-new correction: usage lines like an ordinary run (traced to the candidate's
+         * rows), but exempt from the threshold and the month-to-month checks like any correction.
+         */
+        boolean kreditOgNy;
+        /** The first order number; a credit-and-new correction puts its credit notes first. */
+        int forsteOrdre = 1;
         int antallFakturaer;
 
         Byggekontekst(Periode periode, Prisversjon versjon, Long kjoringId, List<Long> kundedataImporter,
