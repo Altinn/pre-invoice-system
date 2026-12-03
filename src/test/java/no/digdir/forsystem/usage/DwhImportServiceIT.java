@@ -228,7 +228,8 @@ class DwhImportServiceIT extends IntegrationTest {
         svar("januar-ok.json");
         mvc.perform(get("/bruksdata")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Hent fra datavarehus")));
-        mvc.perform(post("/bruksdata/hent-dwh").with(csrf()).param("periode", "2027-01"))
+        // likevel: January 2027 is not finished until 6 February 2027, which may still be ahead.
+        mvc.perform(post("/bruksdata/hent-dwh").with(csrf()).param("periode", "2027-01").param("likevel", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Bekreft import")));
 
@@ -240,6 +241,17 @@ class DwhImportServiceIT extends IntegrationTest {
         mvc.perform(post("/bruksdata/" + staget.id() + "/bekreft").with(csrf()))
                 .andExpect(status().is3xxRedirection());
         assertThat(importer.findById(staget.id()).orElseThrow().status()).isEqualTo("VALIDERT");
+    }
+
+    @Test
+    @WithMockUser(roles = "FORVALTER")
+    void unfinishedMonthWarnsAndFetchesOnlyWithLikevel() throws Exception {
+        // Kickoff row «Varsel ved uthenting av uferdig måned»: a month whose 6th of next month is ahead.
+        mvc.perform(post("/bruksdata/hent-dwh").with(csrf()).param("periode", "2099-01"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Grunnlaget for januar 2099 er ikke ferdig.")))
+                .andExpect(content().string(containsString("Hent likevel")));
+        verify(klient, never()).hentMaaned(any());
     }
 
     @Test

@@ -10,6 +10,15 @@ import org.junit.jupiter.api.Test;
 class PeriodeTest {
 
     @Test
+    void basisIsCompleteFromTheSixthOfTheNextMonth() {
+        Periode jan = Periode.av(2027, 1);
+        assertThat(jan.erGrunnlagKomplett(LocalDate.of(2027, 1, 20))).isFalse();
+        assertThat(jan.erGrunnlagKomplett(LocalDate.of(2027, 2, 5))).isFalse();
+        assertThat(jan.erGrunnlagKomplett(LocalDate.of(2027, 2, 6))).isTrue();
+        assertThat(Periode.av(2026, 12).erGrunnlagKomplett(LocalDate.of(2027, 1, 6))).isTrue();
+    }
+
+    @Test
     void rejectsNonFirstOfMonth() {
         assertThatThrownBy(() -> new Periode(LocalDate.of(2027, 1, 15)))
                 .isInstanceOf(IllegalArgumentException.class);

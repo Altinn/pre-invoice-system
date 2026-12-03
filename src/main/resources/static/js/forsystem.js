@@ -160,6 +160,24 @@
         setTimeout(function () { dialog.showModal(); }, 0);
     });
 
+    // ---- Unfinished month on Bruksdata (kickoff row «Varsel ved uthenting av uferdig måned») ----
+    // The month input carries the first month whose basis is still incomplete (YYYY-MM); picking that
+    // month or a later one shows the hint. Plain string comparison works for YYYY-MM. Without this
+    // file the server still warns when «Hent fra datavarehus» is pressed.
+
+    function visUferdigHint(felt) {
+        var hint = document.querySelector('[data-uferdig-hint]');
+        if (!hint) return;
+        var fra = felt.getAttribute('data-ufullstendig-fra');
+        hint.hidden = !(felt.value && fra && felt.value >= fra);
+    }
+
+    ['input', 'change'].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+            if (e.target.matches && e.target.matches('input[data-ufullstendig-fra]')) visUferdigHint(e.target);
+        });
+    });
+
     // ---- Links to an explanation open it (specs/010 FR-008) --------------------------------
     // A link to a closed <details> (e.g. the Kontroller tab's «Alvorlighet»/«Kode» headers) opens
     // it before the browser scrolls there; without this file the link still scrolls to it.

@@ -37,6 +37,15 @@ public record Periode(LocalDate førsteDag) {
         return new Periode(førsteDag.minusMonths(1));
     }
 
+    /**
+     * Whether the datavarehus basis for this period is complete on {@code idag}: Azure cost data for a month
+     * is complete on the 6th of the next month (kickoff row «Varsel ved uthenting av uferdig måned»). The
+     * date is a parameter; the period itself is still never derived from it.
+     */
+    public boolean erGrunnlagKomplett(LocalDate idag) {
+        return !idag.isBefore(førsteDag.plusMonths(1).withDayOfMonth(6));
+    }
+
     public YearMonth årMåned() {
         return YearMonth.from(førsteDag);
     }

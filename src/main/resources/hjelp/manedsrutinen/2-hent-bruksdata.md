@@ -1,7 +1,7 @@
 ---
 tittel: Hent bruksdata
 sammendrag: Du henter måneden fra datavarehuset, eller laster opp en fil, sjekker forhåndsvisningen og bekrefter importen.
-oppdatert: 2026-11-24
+oppdatert: 2026-12-03
 rolle: FORVALTER
 apne-i-appen: /bruksdata
 apne-i-appen-tekst: Åpne Bruksdata
@@ -28,6 +28,8 @@ Knappen vises bare når koblingen til datavarehuset er slått på.
 
 1. Åpne [Bruksdata](/bruksdata).
 2. Velg **Periode** og trykk [Hent fra datavarehus](knapp:). Forsystemet summerer dagene til én rad per organisasjon, produkt og type.
+
+   Før den 6. i neste måned er grunnlaget ikke ferdig, fordi kostnadsdata fra Azure først er komplett da. Velger du en slik måned, får du et varsel. Trykk [Hent likevel](knapp:) hvis du vil hente tallene, men husk at de kan endre seg.
 3. Har oppsettet automatisk henting slått på, kan måneden allerede ligge i tabellen Importer med status **MOTTATT**. Trykk [Åpne](knapp:) på den raden i stedet.
 
 ### Last opp en fil
