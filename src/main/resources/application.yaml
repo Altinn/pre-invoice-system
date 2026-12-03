@@ -21,6 +21,14 @@ spring:
       max-file-size: 100MB
       max-request-size: 100MB
 
+# Login session: ends after this long without a request (the servlet default). Five minutes before the end
+# every page warns and offers «Fortsett å jobbe» (Okt, forsystem.js). Set e.g. FORSYSTEM_OKT_TIDSAVBRUDD=2m
+# to see the warning quickly when testing.
+server:
+  servlet:
+    session:
+      timeout: ${FORSYSTEM_OKT_TIDSAVBRUDD:30m}
+
 # Structured JSON logs on stdout (ECS layout), consumable by any log platform (docs/02).
 logging:
   structured:
