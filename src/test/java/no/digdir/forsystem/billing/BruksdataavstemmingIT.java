@@ -128,6 +128,9 @@ class BruksdataavstemmingIT extends BillingFixture {
                 .andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString("Avstemming bruksdata")))
                 .andExpect(content().string(Matchers.containsString("datavarehuset filtrerer bort")))
+                // Eivind's text under the table: when the basis was loaded (this fixture uploads a file).
+                .andExpect(content().string(Matchers.matchesRegex(
+                        "(?s).*Datagrunnlaget ble lastet opp fra fil \\d{2}\\.\\d{2}\\.\\d{4} kl\\. \\d{2}:\\d{2}\\..*")))
                 .andExpect(content().string(Matchers.containsString("MANGLER_KUNDENUMMER")))
                 .andExpect(content().string(Matchers.containsString(UKJENT)));
     }

@@ -188,6 +188,13 @@
             </tr>
             </tbody>
         </table>
+        <!-- Text under the table from Eivind (kickoff row «Endre kolonnenavn i tabell Avstemming bruksdata»). -->
+        <p class="ds-paragraph" th:if="${a.kilde() != null and a.kilde().kilde() == 'DWH'}"
+           th:text="|Datagrunnlaget ble importert fra datavarehuset ${#temporals.format(a.kilde().lastetAt(), 'dd.MM.yyyy')} kl. ${#temporals.format(a.kilde().lastetAt(), 'HH:mm')}.|">
+            Datagrunnlaget ble importert fra datavarehuset 28.10.2026 kl. 12:22.</p>
+        <p class="ds-paragraph" th:if="${a.kilde() != null and a.kilde().kilde() != 'DWH'}"
+           th:text="|Datagrunnlaget ble lastet opp fra fil ${#temporals.format(a.kilde().lastetAt(), 'dd.MM.yyyy')} kl. ${#temporals.format(a.kilde().lastetAt(), 'HH:mm')}.|">
+            Datagrunnlaget ble lastet opp fra fil 28.10.2026 kl. 12:22.</p>
         <p class="ds-paragraph liten">Volumtyper summeres på antall, kostnadstyper (Azure, SMS) på beløp.</p>
         <div class="rad ikke-utskrift" th:unless="${a.rader().isEmpty()}">
             <a class="ds-button" data-variant="secondary" data-size="sm"
