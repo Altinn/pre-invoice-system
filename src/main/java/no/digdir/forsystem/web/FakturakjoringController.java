@@ -101,6 +101,7 @@ class FakturakjoringController {
         model.addAttribute("antallOrdrer", eksport.forventetAntallOrdrer(id));
         var lg04Filer = eksport.avstemmingerFor(id);
         model.addAttribute("lg04Filer", lg04Filer);
+        model.addAttribute("korrigeringEksportPaa", eksport.korrigeringEksportPaa());
         model.addAttribute("lg04Avstemming", eksport.avstemmingFor(id).orElse(null));
         return "kjoring/detalj";
     }

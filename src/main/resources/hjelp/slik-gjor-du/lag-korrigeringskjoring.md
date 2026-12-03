@@ -1,7 +1,7 @@
 ---
 tittel: Lag en korrigeringskjøring
 sammendrag: Slik sammenligner du ny bruksdata med det som allerede er eksportert, velger kunder og metode og lager en korrigeringskjøring.
-oppdatert: 2026-11-26
+oppdatert: 2026-12-03
 rolle: FORVALTER
 apne-i-appen: /bruksdata
 apne-i-appen-tekst: Åpne Bruksdata
@@ -86,7 +86,7 @@ Korrigeringen bruker prisene fra den opprinnelige kjøringen, ikke en nyere pris
 - **«Endret fakturareferanse, bestillingsnummer eller kundenummer kan ikke korrigeres med differanser …»:** du valgte **Differanse**, og en av kundene har fått ny referanse eller nytt kundenummer i CRM. En differanse ville fått den nye verdien, mens fakturaen den retter, hadde den gamle. Velg **Krediter og fakturer på nytt**, eller fjern krysset for kundene som er nevnt i meldingen.
 - **«Disse kundene har ingen endring i bruk som kan korrigeres»:** kunden har bare fått nytt navn. Navnet står ikke i fakturafila, så det er ingenting å korrigere. Fjern krysset.
 - **«Fakturanummeret er … tegn»:** LG04-filen har plass til 100 tegn. Sjekk at du har kopiert bare fakturanummeret.
-- **Eksporter-knappen mangler:** i stedet står det at korrigeringen ikke kan eksporteres før det er avklart hvordan en kreditnota skrives i LG04-filen, og det er testet med regnskap (OQ-6). Det er forventet i produksjon.
+- **Eksporter-knappen mangler:** i stedet står det at korrigeringen ikke kan eksporteres før det er avklart hvordan en kreditnota skrives i LG04-filen, og det er testet med regnskap (OQ-6). Det er forventet i produksjon. I testmiljøet kan eksporten være slått på for at regnskap skal teste filene. Da står det «Testeksport» over knappen, og en korrigering med kreditering gir to LG04-filer.
 - **Du valgte feil:** [Forkast](knapp:) korrigeringen. Sammenligningen åpnes igjen, og et nytt utkast får neste versjonsnummer.
 - **«En nyere versjon er eksportert etter denne sammenligningen»:** trykk [Sammenlign på nytt](knapp:).
 - **«Disse kundene er avvist og kan ikke tas med»:** gjenopprett kunden under **Avvist** først.

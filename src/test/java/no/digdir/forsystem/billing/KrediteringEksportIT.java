@@ -71,6 +71,11 @@ class KrediteringEksportIT extends BillingFixture {
                 false, "Mer bruk", Korrigeringsmetode.KREDIT_OG_NY);
         godkjennEtterAksept(v2.id());
 
+        mvc.perform(get("/kjoringer/{id}", v2.id()).with(user("leser").roles("LESER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Testeksport.")))
+                .andExpect(content().string(containsString("hver sin LG04-fil")));
+
         eksport.eksporter(v2.id());
 
         List<Eksportfil> lg04 = eksportfiler.findByKjoringIdOrderByType(v2.id()).stream()

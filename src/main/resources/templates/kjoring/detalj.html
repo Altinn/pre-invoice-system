@@ -85,11 +85,17 @@
                 <li class="ok"><span class="ds-sr-only">OK: </span>
                     <span th:text="|Godkjent av ${kjoring.godkjentAv()}${kjoring.godkjentAt() != null ? ', ' + #temporals.format(kjoring.godkjentAt(), 'dd.MM.yyyy HH:mm') : ''}.|">Godkjent.</span></li>
             </ul>
-            <div class="ds-alert bred" data-color="warning" th:if="${kjoring.erKorrigering()}">
+            <div class="ds-alert bred" data-color="warning" th:if="${kjoring.erKorrigering() and !korrigeringEksportPaa}">
                 <p>Korrigeringen kan ikke eksporteres før det er avklart hvordan en kreditnota skrives i LG04-filen,
                     og det er testet med regnskap (OQ-6).</p>
             </div>
-            <div class="rad ikke-utskrift" th:unless="${kjoring.erKorrigering()}">
+            <!-- Only where the switch is on (tt02): Regnskap test-imports the files before OQ-6 is settled. -->
+            <div class="ds-alert bred" data-color="info" th:if="${kjoring.erKorrigering() and korrigeringEksportPaa}">
+                <p><strong>Testeksport.</strong> Hvordan en kreditnota skal skrives i LG04-filen er ikke avklart (OQ-6).
+                    Her skrives kreditnotaer som vanlige ordrer med negative beløp, uten fakturanummeret som krediteres.
+                    <span th:if="${kjoring.erKreditering()}">Kreditnotaene og de nye fakturaene kommer i hver sin LG04-fil.</span></p>
+            </div>
+            <div class="rad ikke-utskrift" th:if="${!kjoring.erKorrigering() or korrigeringEksportPaa}">
                 <form th:action="@{/kjoringer/{id}/eksporter(id=${kjoring.id()})}" method="post">
                     <th:block th:replace="~{layout :: csrf}"></th:block>
                     <button class="ds-button" data-color="accent" type="submit" data-bekreft="bekreft-eksporter">Eksporter</button>

@@ -218,6 +218,11 @@ public class EksportService {
         }
     }
 
+    /** Whether this environment exports corrections at all (tt02 only until OQ-6; never prod). */
+    public boolean korrigeringEksportPaa() {
+        return korrigeringKonfig.eksportEnabled();
+    }
+
     /** A spreadsheet download: file name, media type and content. */
     public record Nedlasting(String filnavn, String mediatype, byte[] innhold) {
     }
