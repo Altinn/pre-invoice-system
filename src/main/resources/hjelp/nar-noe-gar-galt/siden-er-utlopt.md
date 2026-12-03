@@ -1,11 +1,21 @@
 ---
 tittel: Siden er utløpt
-sammendrag: Hva det betyr når siden sier at skjemaet kom fra en side som er for gammel, og hvordan du fortsetter.
-oppdatert: 2026-11-17
+sammendrag: Hvorfor du blir logget ut etter 30 minutter uten aktivitet, varselet du får før det skjer, og hva du gjør når siden er utløpt.
+oppdatert: 2026-12-03
 relatert: [nar-noe-gar-galt/ingen-tilgang, kom-i-gang/roller-og-tilgang]
-nokkelord: [utløpt, utlogget, csrf, last inn på nytt, sesjon, gammel side]
+nokkelord: [utløpt, utlogget, logget ut, inaktiv, tidsavbrudd, økt, csrf, last inn på nytt, sesjon, gammel side, låser seg]
 ---
-## Hva du ser
+## Du blir logget ut etter 30 minutter uten aktivitet
+
+Forsystem logger deg ut når den ikke har hørt fra deg på **30 minutter**. Det som teller, er at siden henter eller sender noe: å åpne en side, trykke på en knapp eller sende et skjema. Å skrive i et felt teller ikke, for det skjer bare i nettleseren til du trykker på en knapp.
+
+**Fem minutter før** kommer et varsel: «Du blir snart logget ut», med en nedtelling. Trykk [Fortsett å jobbe](knapp:), så starter de 30 minuttene på nytt, og det du har skrevet inn står der fortsatt. Har du flere faner med forsystem åpne, holder arbeid i én av dem deg innlogget i alle.
+
+Rekker du det ikke, sier varselet «Du er logget ut». Det du har skrevet inn, men ikke lagret, er ikke sendt. Kopier det gjerne, og trykk så [Last inn siden på nytt](knapp:).
+
+Får siden ikke kontakt med forsystem, for eksempel fordi du er logget ut eller nettverket er borte, sier den «Fikk ikke kontakt med forsystem» i stedet for å stå stille. Last inn siden på nytt.
+
+## Hva du ser når du sender et skjema fra en utløpt side
 
 Siden **Siden er utløpt**, med teksten: «Skjemaet ble sendt fra en side som er for gammel. Du kan ha blitt logget ut, eller forsystem kan ha blitt oppdatert etter at du åpnet siden. Ingenting er lagret. Last inn siden på nytt og prøv igjen.»
 

@@ -83,4 +83,23 @@ class LayoutIT extends IntegrationTest {
     void vendretRessursLeveresLokalt(String sti) throws Exception {
         mvc.perform(get(sti)).andExpect(status().isOk());
     }
+
+    /** Every page carries the session warning with the server's timeout (kickoff row «låser seg hvis inaktiv»). */
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/kjoringer", "/hjelp"})
+    void sidenVarslerFoerOktenUtloper(String side) throws Exception {
+        mvc.perform(get(side))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"okt-varsel\"")))
+                .andExpect(content().string(containsString("data-okt-sekunder=\"1800\"")))
+                .andExpect(content().string(containsString("data-okt-varsel-sekunder=\"300\"")))
+                .andExpect(content().string(containsString("data-okt-forleng=\"/okt/forleng\"")))
+                .andExpect(content().string(containsString("Du blir snart logget ut")))
+                .andExpect(content().string(containsString("ikke har gjort noe i forsystem på 30 minutter")));
+    }
+
+    @org.junit.jupiter.api.Test
+    void fortsettAaJobbeHolderOktenILive() throws Exception {
+        mvc.perform(get("/okt/forleng")).andExpect(status().isNoContent());
+    }
 }
