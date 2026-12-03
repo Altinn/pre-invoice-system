@@ -39,8 +39,8 @@ at generation; nothing is kept beyond the import and nothing can be edited in fo
   a fakturareferanse give the one non-blank value. Two different non-blank values for the same orgnr
   are recorded as conflicting, shown under «Kundedata» in the preview (the import is not refused), and
   give the blocking finding `MOTSTRIDENDE_KUNDEDATA` at generation.
-- Whether a hand-made fallback file with customer columns is acceptable is **still to be confirmed
-  with Økonomi** (specs/018 research D3). If not, this format is for tests and demo only.
+- Confirmed 2026-12-01 (specs/018 research D3): extra customer columns are fine as long as the column
+  names do not change.
 
 ### Example
 

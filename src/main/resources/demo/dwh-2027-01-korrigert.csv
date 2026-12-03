@@ -1,0 +1,11 @@
+"organisation_number","organisation_name","product_name","quantity","amount_nok","transaction_month","kundenummer","fakturareferanse","bestillingsnummer"
+"958935420","Oslo kommune","Melding",16000,NULL,"2027-01-01","KN-1001","DEMO-OSLO-REF",NULL
+"958935420","Oslo kommune","Varsling",3200,NULL,"2027-01-01","KN-1001","DEMO-OSLO-REF",NULL
+"958935420","Oslo kommune","Varsling SMS",1,1250.50,"2027-01-01","KN-1001","DEMO-OSLO-REF",NULL
+"912345678","Digitale Helgeland","Formidling",850,NULL,"2027-01-01","KN-1002",NULL,NULL
+"970018131","Utdanningsdirektoratet","Melding",42000,NULL,"2027-01-01","KN-2001","DEMO-UDIR-REF",NULL
+"970018131","Utdanningsdirektoratet","Autorisasjon",1200,NULL,"2027-01-01","KN-2001","DEMO-UDIR-REF",NULL
+"915429785","Politidirektoratet","Studio",12,NULL,"2027-01-01","KN-3000",NULL,NULL
+"983998006","Politiet","Studio",7,NULL,"2027-01-01","KN-3000",NULL,NULL
+"817920632","Trøndelag fylkeskommune","Melding",500,NULL,"2027-01-01","KN-1003","REF-APP-2027","BEST-99"
+"817920632","Trøndelag fylkeskommune","Appinfra",1,45000.00,"2027-01-01","KN-1003","REF-APP-2027","BEST-99"

@@ -133,6 +133,32 @@ Demo walkthrough:
 `docker compose up` always yields this complete flow offline — no Azure, no external identity
 provider, files archived to a local directory.
 
+### Try a correction with credit notes locally (two LG04 files)
+
+Correction export is off locally, as in prod. Start the app with it on:
+
+```bash
+FORSYSTEM_KORRIGERING_EKSPORT_ENABLED=true SPRING_PROFILES_ACTIVE=local,demo ./mvnw spring-boot:run
+```
+
+(or the `forsystem-korrigering` entry in `.claude/launch.json`). Then, on a fresh demo database:
+
+1. *Kjøringer* → **Generer** `2027-01`, accept the warnings on *Kontroller*, **Godkjenn**, **Eksporter**.
+2. *Produkter → Kildenavn*: link the DWH names used by the test file — `Melding`, `Varsling`,
+   `Formidling`, `Autorisasjon`, `Studio` (BRUKSVOLUM to the product of the same name), `Varsling SMS`
+   (Varsling, SMS_KOSTNAD) and `Appinfra` (Applikasjonsinfrastruktur, AZURE_KOSTNAD).
+3. *Bruksdata* → upload `src/main/resources/demo/dwh-2027-01-korrigert.csv` for `2027-01`. It is the
+   same month in the DWH export format, with Oslo kommune's Melding raised from 15 000 to 16 000. The month
+   is exported, so you land on *Endringer i bruksdata*.
+4. Tick Oslo kommune, keep **Krediter og fakturer på nytt**, write a reason and create the correction.
+5. Accept the `MANGLER_KREDITERT_FAKTURANUMMER` warning (or type a number on the credit note), **Godkjenn**,
+   then **Eksporter** under the «Testeksport» note.
+6. *Kontroller* → *LG04-avstemming* shows two files: credit note −15 920,50 and new invoice 16 770,50.
+   *Filer* has `lg04-2027-01-01-v2-kreditnotaer.txt` and `…-nye-fakturaer.txt` (also in `./data/arkiv`).
+
+The credit note is written as an ordinary order with negative amounts and no `text1`: a placeholder
+until VIS answers OQ-6. Do not send these files to Unit4.
+
 ---
 
 ## Upgrading to V18 (specs/018 — customer registry dropped)
