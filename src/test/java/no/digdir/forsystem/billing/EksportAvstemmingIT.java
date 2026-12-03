@@ -109,7 +109,8 @@ class EksportAvstemmingIT extends BillingFixture {
         var kj = godkjentKjoring();
         eksport.eksporter(kj.id());
 
-        var a = avstemminger.findByKjoringId(kj.id()).orElseThrow();
+        var a = avstemminger.findByKjoringIdOrderById(kj.id()).getFirst();
+        assertThat(a.del()).isNull();   // a monthly run is one file
         assertThat(a.antallOrdrerFil()).isEqualTo(1).isEqualTo(a.antallOrdrerKjoring());
         assertThat(a.sumOreFil()).isEqualTo(2300L).isEqualTo(a.sumOreKjoring());
         assertThat(a.antallFakturaer()).isEqualTo(1);
@@ -120,7 +121,7 @@ class EksportAvstemmingIT extends BillingFixture {
         Lg04AvstemmingVisning visning = eksport.avstemmingFor(kj.id()).orElseThrow();
         assertThat(visning.kilde()).isEqualTo(Lg04AvstemmingVisning.Kilde.LAGRET);
         assertThat(visning.stemmer()).isTrue();
-        assertThat(eksport.kontrollerArkiv(kj.id()).stemmer()).isTrue();
+        assertThat(eksport.kontrollerArkiv(kj.id())).singleElement().satisfies(k -> assertThat(k.stemmer()).isTrue());
     }
 
     @Test
@@ -133,7 +134,7 @@ class EksportAvstemmingIT extends BillingFixture {
         assertThat(visning.kilde()).isEqualTo(Lg04AvstemmingVisning.Kilde.BEREGNET_FRA_ARKIV);
         assertThat(visning.stemmer()).isTrue();
         assertThat(visning.belopFil()).isEqualByComparingTo(new BigDecimal("23.00"));
-        assertThat(avstemminger.findByKjoringId(kj.id())).isEmpty();   // a view never writes
+        assertThat(avstemminger.findByKjoringIdOrderById(kj.id())).isEmpty();   // a view never writes
     }
 
     @Test
@@ -149,7 +150,7 @@ class EksportAvstemmingIT extends BillingFixture {
                 .hasMessageContaining("kontakt forsystem-teamet");
         assertThat(tjeneste.hent(kj.id()).status()).isEqualTo("GODKJENT");
         assertThat(eksportfiler.findByKjoringIdOrderByType(kj.id())).isEmpty();
-        assertThat(avstemminger.findByKjoringId(kj.id())).isEmpty();
+        assertThat(avstemminger.findByKjoringIdOrderById(kj.id())).isEmpty();
     }
 
     @Test

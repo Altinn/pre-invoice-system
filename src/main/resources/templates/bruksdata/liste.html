@@ -20,17 +20,34 @@
             under <a class="ds-link" th:href="@{/produkter/kildenavn}">Produkter → Kildenavn</a>.</p>
         <div class="ds-alert bred" data-color="warning"><p>Ved å trykke på Hent fra datavarehus hentes bruksdata for
             perioden og vises for kontroll. Når importen er bekreftet, kan den ikke slettes eller endres.</p></div>
+        <!-- Kickoff row «Varsel ved uthenting av uferdig måned»: warn after Hent, never block. -->
+        <div class="ds-alert bred" data-color="warning" role="alert" id="uferdig-varsel" th:if="${uferdigPeriode != null}">
+            <p th:text="|Grunnlaget for ${uferdigPeriode.norskLabel()} er ikke ferdig. Kostnadsdata fra Azure er først komplett den 6. i neste måned. Tallene du henter nå kan endre seg. Vil du fortsette?|">
+                Grunnlaget for januar 2027 er ikke ferdig.</p>
+            <form th:action="@{/bruksdata/hent-dwh}" method="post" class="rad" hx-disabled-elt="find button">
+                <th:block th:replace="~{layout :: csrf}"></th:block>
+                <input type="hidden" name="periode" th:value="${uferdigPeriode}">
+                <input type="hidden" name="likevel" value="true">
+                <button class="ds-button" data-color="accent" type="submit">Hent likevel</button>
+                <a class="ds-button" data-variant="secondary" th:href="@{/bruksdata}">Avbryt</a>
+                <span class="htmx-indicator ds-paragraph" data-size="sm">Henter fra datavarehus …</span>
+            </form>
+        </div>
         <form th:action="@{/bruksdata/hent-dwh}" method="post" class="rad" hx-disabled-elt="find button">
             <th:block th:replace="~{layout :: csrf}"></th:block>
             <ds-field class="ds-field">
                 <label class="ds-label" for="dwh-periode">Periode</label>
                 <input class="ds-input" id="dwh-periode" name="periode" type="month" required
+                       th:value="${uferdigPeriode}" th:attr="data-ufullstendig-fra=${ufullstendigFra}"
+                       aria-describedby="uferdig-hint"
                        data-feilmelding="Velg perioden (måned og år).">
                 <p class="ds-validation-message" data-field="validation" hidden></p>
             </ds-field>
             <button class="ds-button" data-color="accent" type="submit">Hent fra datavarehus</button>
             <span class="htmx-indicator ds-paragraph" data-size="sm">Henter fra datavarehus …</span>
         </form>
+        <p class="ds-paragraph liten bred" id="uferdig-hint" hidden data-uferdig-hint>Grunnlaget for denne måneden er
+            ikke ferdig. Kostnadsdata fra Azure er først komplett den 6. i neste måned, så tallene kan endre seg.</p>
     </th:block>
 
     <h2 class="ds-heading" data-size="xs">Last opp fil</h2>

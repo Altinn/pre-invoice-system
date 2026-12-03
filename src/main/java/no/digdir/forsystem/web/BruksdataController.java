@@ -3,6 +3,8 @@ package no.digdir.forsystem.web;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -45,6 +47,8 @@ class BruksdataController {
     private final DwhImportService dwh;
     private final BruksdataKandidatService kandidater;
     private final ProduktService produkter;
+    /** Only for the unfinished-month warning; never used to pick a period. */
+    private final Clock klokke = Clock.system(Tidstekst.OSLO);
 
     BruksdataController(UsageImportService service, DwhImportService dwh,
                         BruksdataKandidatService kandidater, ProduktService produkter) {
@@ -62,6 +66,10 @@ class BruksdataController {
 
     @GetMapping
     String liste(Model model) {
+        var idag = LocalDate.now(klokke);
+        // The first month whose basis is still incomplete today; the page warns for it and anything later.
+        Periode forrige = Periode.fra(java.time.YearMonth.from(idag)).forrige();
+        model.addAttribute("ufullstendigFra", forrige.erGrunnlagKomplett(idag) ? forrige.årMåned().plusMonths(1) : forrige.årMåned());
         var importer = service.alleImporter();
         model.addAttribute("importer", importer);
         var sammenligningPerImport = new LinkedHashMap<Long, Long>();
@@ -75,8 +83,15 @@ class BruksdataController {
 
     /** Fetch the period from the datavarehus and show the same preview as a CSV upload. */
     @PostMapping("/hent-dwh")
-    String hentDwh(@RequestParam String periode, HttpSession session, Model model) {
-        Forhaandsvisning fv = dwh.forhaandsvis(parsePeriode(periode));
+    String hentDwh(@RequestParam String periode, @RequestParam(defaultValue = "false") boolean likevel,
+                   HttpSession session, Model model) {
+        Periode p = parsePeriode(periode);
+        if (!likevel && !p.erGrunnlagKomplett(LocalDate.now(klokke))) {
+            // Warn, never block: the user can go on with «Hent likevel».
+            model.addAttribute("uferdigPeriode", p);
+            return liste(model);
+        }
+        Forhaandsvisning fv = dwh.forhaandsvis(p);
         var kandidat = kandidater.opprettHvisEksportert(fv);
         if (kandidat.isPresent()) {
             session.removeAttribute(STAGED);

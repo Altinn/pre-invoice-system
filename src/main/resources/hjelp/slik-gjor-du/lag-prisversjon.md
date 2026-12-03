@@ -1,7 +1,7 @@
 ---
 tittel: Lag en ny prisversjon
 sammendrag: Slik oppretter du en ny prisversjon som utkast, setter enhetspris per produkt og aktiverer den.
-oppdatert: 2026-11-17
+oppdatert: 2026-12-03
 rolle: FORVALTER
 apne-i-appen: /prisversjoner
 apne-i-appen-tekst: Åpne Prisversjoner
@@ -15,7 +15,7 @@ En prisversjon er en prisliste med gyldighetsperiode, vanligvis ett år. Alle kj
 1. Åpne [Prisversjoner](/prisversjoner).
 2. Under «Ny prisversjon (utkast)» fyller du ut **Navn** og **Gyldig fra**. **Gyldig til** er valgfritt. Tom «til» betyr at versjonen ikke har sluttdato.
 3. Trykk [Opprett](knapp:). Du kommer rett til den nye versjonen, som har status UTKAST.
-4. Skriv inn **Enhetspris** (eksl. mva) for hvert produkt i tabellen. Trykk [Lagre](knapp:) på hver rad.
+4. Skriv inn **Enhetspris** (eksl. mva) for hvert produkt i tabellen. Trykk [Lagre](knapp:) på hver rad. Et produkt som faktureres etter faktisk kostnad, som Altinn Studio applikasjonsinfrastruktur, har ingen enhetspris. Raden sier «Ingen enhetspris – faktureres etter faktisk kostnad».
 5. Sjekk **Terskelverdi** øverst. Se [Endre pris eller terskelverdi](endre-pris-eller-terskelverdi.md) hvis den skal være noe annet enn standarden.
 6. Trykk [Aktiver](knapp:), og bekreft med [Ja, aktiver](knapp:).
 
@@ -36,7 +36,7 @@ Aktiveringen stopper med en melding hvis
 - et aktivt produkt mangler enhetspris, eller
 - datointervallet overlapper en annen aktiv versjon.
 
-Rett opp det meldingen peker på, og prøv igjen. Et inaktivt produkt trenger ikke pris. Det vises bare i tabellen hvis versjonen allerede har en pris for det.
+Rett opp det meldingen peker på, og prøv igjen. Et inaktivt produkt trenger ikke pris. Det gjør heller ikke et produkt der alle kildenavn er koblet til en kostnadstype (Azure- eller SMS-kostnad). Det vises bare i tabellen hvis versjonen allerede har en pris for det.
 
 ## Slik ser du at det gikk bra
 

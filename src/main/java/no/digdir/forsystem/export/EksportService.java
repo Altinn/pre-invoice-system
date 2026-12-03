@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -110,14 +111,13 @@ public class EksportService {
         if (!"GODKJENT".equals(kj.status())) {
             throw new Regelbrudd("Bare en godkjent kjøring kan eksporteres (status er " + kj.status() + ")");
         }
-        if (kj.erKorrigering()) {
-            if (!korrigeringKonfig.eksportEnabled()) {
-                throw new Regelbrudd("Eksport av korrigeringer er deaktivert i dette miljøet");
-            }
-            // TODO(OQ-6): how a credit note is written in LG04 (negative amounts or another transaction type), on
-            // which lines text1 goes, and a tt02 test import, before corrections can be exported.
+        if (kj.erKorrigering() && !korrigeringKonfig.eksportEnabled()) {
+            // TODO(OQ-6): how a credit note is written in LG04 (negative amounts or another transaction type) and
+            // on which lines text1 goes. Until VIS answers, the switch is on only where Regnskap tests the files
+            // (tt02); there a credit note is written as an ordinary order with negative amounts and no text1.
             throw new Regelbrudd("Korrigeringen kan ikke eksporteres før det er avklart hvordan en kreditnota "
-                    + "skrives i LG04-filen, og det er testet med regnskap (OQ-6)");
+                    + "skrives i LG04-filen, og det er testet med regnskap (OQ-6). Eksport av korrigeringer er "
+                    + "deaktivert i dette miljøet.");
         }
         if (kj.erAvregning() && kjoringer.fakturaer(kjoringId).stream()
                 .anyMatch(f -> f.sumBelop().signum() < 0)) {
@@ -134,15 +134,24 @@ public class EksportService {
         // Buntnummer is the date the file is made (FEL); the billing period comes from the run.
         OffsetDateTime naa = OffsetDateTime.now(OSLO);
 
-        // 1–4: build, read back, compare — nothing is archived until the file is proven to match.
-        List<Lg04Ordre> ordrer = ordrerFor(kj, fakturaer, produktById, naa.format(BATCH));
-        byte[] lg04Bytes = lg04.bygg(ordrer);
-        Lg04Leser.Lg04Innhold fil = leser.les(lg04Bytes);
-        long sumOreKjoring = sumOre(fakturaer);
-        if (!fil.gyldig() || fil.antallOrdrer() != ordrer.size() || fil.sumOre() != sumOreKjoring) {
-            throw new Lg04Avvik(periode, fil.antallOrdrer(), fil.sumOre(), ordrer.size(), sumOreKjoring, fil.feil());
+        // 1–4: build, read back, compare — nothing is archived until every file is proven to match. A credit
+        // correction gives two files (OQ-29 b); order numbers run on from the first file into the second.
+        record Bygget(Lg04Del del, byte[] bytes, Lg04Leser.Lg04Innhold fil, int antallOrdrer, long sumOreKjoring,
+                      String sha256) {
         }
-        String sha256 = sha256(lg04Bytes);
+        List<Bygget> bygget = new ArrayList<>();
+        int nesteOrdreNr = 1;
+        for (Lg04Del del : deler(kj, fakturaer)) {
+            List<Lg04Ordre> ordrer = byggOrdrer(del.fakturaer(), produktById, kj, naa.format(BATCH), nesteOrdreNr);
+            nesteOrdreNr += ordrer.size();
+            byte[] lg04Bytes = lg04.bygg(ordrer);
+            Lg04Leser.Lg04Innhold fil = leser.les(lg04Bytes);
+            long sumOreDel = sumOre(del.fakturaer());
+            if (!fil.gyldig() || fil.antallOrdrer() != ordrer.size() || fil.sumOre() != sumOreDel) {
+                throw new Lg04Avvik(periode, fil.antallOrdrer(), fil.sumOre(), ordrer.size(), sumOreDel, fil.feil());
+            }
+            bygget.add(new Bygget(del, lg04Bytes, fil, ordrer.size(), sumOreDel, sha256(lg04Bytes)));
+        }
 
         byte[] pdfZip = pdf.byggZip(byggPdfer(kj, fakturaer, produktById));
         FakturagrunnlagRegneark.Tabell tabell = grunnlag.bygg(kj);
@@ -150,23 +159,68 @@ public class EksportService {
         byte[] xlsxBytes = regneark.xlsx("fakturagrunnlag", tabell.kolonner(), tabell.rader());
 
         String mappe = "kjoring-" + kjoringId + "/";
-        Eksportfil lg04Fil = arkiver(kjoringId, "LG04", mappe + "lg04-" + periode + ".txt", lg04Bytes);
-        if (!sha256.equals(lg04Fil.sha256())) {
-            // The archive stored something other than the bytes that were checked.
-            throw new Lg04Avvik(periode, fil.antallOrdrer(), fil.sumOre(), ordrer.size(), sumOreKjoring,
-                    List.of("Arkivert LG04 har en annen sjekksum enn filen som ble avstemt"));
+        for (Bygget b : bygget) {
+            Eksportfil lg04Fil = arkiver(kjoringId, "LG04",
+                    mappe + "lg04-" + periode + (kj.erKorrigering() ? kj.versjonFilnavn() : "") + b.del().filsuffiks()
+                            + ".txt", b.bytes());
+            if (!b.sha256().equals(lg04Fil.sha256())) {
+                // The archive stored something other than the bytes that were checked.
+                throw new Lg04Avvik(periode, b.fil().antallOrdrer(), b.fil().sumOre(), b.antallOrdrer(),
+                        b.sumOreKjoring(), List.of("Arkivert LG04 har en annen sjekksum enn filen som ble avstemt"));
+            }
+            avstemminger.save(new Lg04Avstemming(null, kjoringId, lg04Fil.id(), b.fil().antallOrdrer(),
+                    b.fil().sumOre(), b.antallOrdrer(), b.sumOreKjoring(), b.del().fakturaer().size(), b.sha256(),
+                    brukerContext.naavaerendeBruker(), naa, b.del().del()));
         }
         arkiver(kjoringId, "PDF", mappe + "pdf-" + periode + ".zip", pdfZip);
         arkiver(kjoringId, "CSV", mappe + "fakturagrunnlag-" + periode + ".csv", csvBytes);
         arkiver(kjoringId, "XLSX", mappe + "fakturagrunnlag-" + periode + ".xlsx", xlsxBytes);
 
-        avstemminger.save(new Lg04Avstemming(null, kjoringId, lg04Fil.id(), fil.antallOrdrer(), fil.sumOre(),
-                ordrer.size(), sumOreKjoring, fakturaer.size(), sha256, brukerContext.naavaerendeBruker(),
-                naa));
         kjoringer.settEksportert(kjoringId);
-        audit.logg(Handling.EKSPORTERTE, "FAKTURAKJORING", kjoringId,
-                Map.of("periode", periode, "antallFakturaer", fakturaer.size(), "antallOrdrer", ordrer.size(),
-                        "sumOre", sumOreKjoring, "lg04Sha256", sha256));
+        Map<String, Object> detaljer = new LinkedHashMap<>();
+        detaljer.put("periode", periode);
+        detaljer.put("antallFakturaer", fakturaer.size());
+        detaljer.put("antallOrdrer", bygget.stream().mapToInt(Bygget::antallOrdrer).sum());
+        detaljer.put("sumOre", bygget.stream().mapToLong(Bygget::sumOreKjoring).sum());
+        detaljer.put("antallLg04Filer", bygget.size());
+        detaljer.put("lg04Sha256", String.join(",", bygget.stream().map(Bygget::sha256).toList()));
+        audit.logg(Handling.EKSPORTERTE, "FAKTURAKJORING", kjoringId, detaljer);
+    }
+
+    /**
+     * Which LG04 files a run is exported as. A credit correction (KREDIT_OG_NY) is two files — credit notes and
+     * new invoices — Økonomi with Regnskap, 2026-12-03 (OQ-29 b); a part without invoices gives no file. Every
+     * other run is one file with all its invoices.
+     */
+    private static List<Lg04Del> deler(Fakturakjoring kj, List<Faktura> fakturaer) {
+        if (!kj.erKreditering()) {
+            return List.of(new Lg04Del(null, fakturaer));
+        }
+        List<Lg04Del> deler = new ArrayList<>();
+        List<Faktura> kreditnotaer = fakturaer.stream().filter(Faktura::erKreditnota).toList();
+        List<Faktura> nye = fakturaer.stream().filter(f -> !f.erKreditnota()).toList();
+        if (!kreditnotaer.isEmpty()) {
+            deler.add(new Lg04Del("KREDITNOTAER", kreditnotaer));
+        }
+        if (!nye.isEmpty()) {
+            deler.add(new Lg04Del("NYE_FAKTURAER", nye));
+        }
+        return deler;
+    }
+
+    /** The invoices of one LG04 file and its {@code lg04_avstemming.del} (null = the whole run). */
+    private record Lg04Del(String del, List<Faktura> fakturaer) {
+        String filsuffiks() {
+            if (del == null) {
+                return "";
+            }
+            return "KREDITNOTAER".equals(del) ? "-kreditnotaer" : "-nye-fakturaer";
+        }
+    }
+
+    /** Whether this environment exports corrections at all (tt02 only until OQ-6; never prod). */
+    public boolean korrigeringEksportPaa() {
+        return korrigeringKonfig.eksportEnabled();
     }
 
     /** A spreadsheet download: file name, media type and content. */
@@ -402,24 +456,34 @@ public class EksportService {
     }
 
     /**
-     * The LG04 reconciliation to show on the run page (D6): the stored one, or — for a run exported
-     * before reconciliation existed — one computed now from the archived file, not stored. Empty for runs
-     * that are not exported.
+     * The LG04 reconciliation to show on the run page (D6), for the whole run: the stored one, or — for a run
+     * exported before reconciliation existed — one computed now from the archived file, not stored. A credit
+     * correction's two files are added up (see {@link #avstemmingerFor} for each file). Empty for runs that are
+     * not exported.
      */
     @Transactional(readOnly = true)
     public Optional<Lg04AvstemmingVisning> avstemmingFor(Long kjoringId) {
-        Fakturakjoring kj = kjoringer.hent(kjoringId);
-        if (!"EKSPORTERT".equals(kj.status())) {
-            return Optional.empty();
-        }
-        return Optional.of(avstemminger.findByKjoringId(kjoringId)
-                .map(Lg04AvstemmingVisning::lagret)
-                .orElseGet(() -> fraArkiv(kj)));
+        List<Lg04AvstemmingVisning> filer = avstemmingerFor(kjoringId);
+        return filer.isEmpty() ? Optional.empty() : Optional.of(Lg04AvstemmingVisning.samlet(filer));
     }
 
-    /** Re-read and re-hash the archived LG04 of an exported run (FR-007). Read-only. */
+    /** The reconciliation of each LG04 file of an exported run — two for a credit correction. */
     @Transactional(readOnly = true)
-    public Lg04AvstemmingVisning kontrollerArkiv(Long kjoringId) {
+    public List<Lg04AvstemmingVisning> avstemmingerFor(Long kjoringId) {
+        Fakturakjoring kj = kjoringer.hent(kjoringId);
+        if (!"EKSPORTERT".equals(kj.status())) {
+            return List.of();
+        }
+        List<Lg04Avstemming> lagret = avstemminger.findByKjoringIdOrderById(kjoringId);
+        if (lagret.isEmpty()) {
+            return fraArkiv(kj);
+        }
+        return lagret.stream().map(Lg04AvstemmingVisning::lagret).toList();
+    }
+
+    /** Re-read and re-hash every archived LG04 file of an exported run (FR-007). Read-only. */
+    @Transactional(readOnly = true)
+    public List<Lg04AvstemmingVisning> kontrollerArkiv(Long kjoringId) {
         Fakturakjoring kj = kjoringer.hent(kjoringId);
         if (!"EKSPORTERT".equals(kj.status())) {
             throw new Regelbrudd("Bare en eksportert kjøring har en LG04-fil å kontrollere");
@@ -427,29 +491,44 @@ public class EksportService {
         return fraArkiv(kj);
     }
 
-    private Lg04AvstemmingVisning fraArkiv(Fakturakjoring kj) {
-        Optional<Eksportfil> lg04Fil = kjoringer.eksportfiler(kj.id()).stream()
-                .filter(f -> "LG04".equals(f.type())).findFirst();
-        if (lg04Fil.isEmpty()) {
-            return Lg04AvstemmingVisning.feil("Kjøringen har ingen arkivert LG04-fil");
+    private List<Lg04AvstemmingVisning> fraArkiv(Fakturakjoring kj) {
+        List<Eksportfil> lg04Filer = kjoringer.eksportfiler(kj.id()).stream()
+                .filter(f -> "LG04".equals(f.type())).toList();
+        if (lg04Filer.isEmpty()) {
+            return List.of(Lg04AvstemmingVisning.feil("Kjøringen har ingen arkivert LG04-fil"));
         }
+        // Which part of the run each file holds was stored at export; a file without a row holds all of it.
+        Map<Long, String> delPerFil = new HashMap<>();
+        avstemminger.findByKjoringIdOrderById(kj.id()).forEach(a -> delPerFil.put(a.eksportfilId(), a.del()));
+        List<Lg04Del> deler = deler(kj, kjoringer.fakturaer(kj.id()));
+        List<Lg04AvstemmingVisning> ut = new ArrayList<>();
+        for (Eksportfil lg04Fil : lg04Filer) {
+            String del = delPerFil.get(lg04Fil.id());
+            List<Faktura> fakturaer = del == null ? kjoringer.fakturaer(kj.id())
+                    : deler.stream().filter(d -> del.equals(d.del())).findFirst()
+                            .map(Lg04Del::fakturaer).orElse(List.of());
+            ut.add(fraArkiv(kj, lg04Fil, del, fakturaer));
+        }
+        return ut;
+    }
+
+    private Lg04AvstemmingVisning fraArkiv(Fakturakjoring kj, Eksportfil lg04Fil, String del, List<Faktura> fakturaer) {
         byte[] bytes;
         try {
-            bytes = arkiv.hent(lg04Fil.get().blobUrl());
+            bytes = arkiv.hent(lg04Fil.blobUrl());
         } catch (RuntimeException e) {
-            return Lg04AvstemmingVisning.feil("Den arkiverte LG04-filen kunne ikke leses: " + e.getMessage());
+            return Lg04AvstemmingVisning.feil("Den arkiverte LG04-filen kunne ikke leses: " + e.getMessage(), del);
         }
         String sha256 = sha256(bytes);
-        if (lg04Fil.get().sha256() != null && !lg04Fil.get().sha256().equals(sha256)) {
-            return Lg04AvstemmingVisning.feil("Den arkiverte LG04-filen har endret seg siden eksport (sjekksummen stemmer ikke)");
+        if (lg04Fil.sha256() != null && !lg04Fil.sha256().equals(sha256)) {
+            return Lg04AvstemmingVisning.feil("Den arkiverte LG04-filen har endret seg siden eksport (sjekksummen stemmer ikke)", del);
         }
-        List<Faktura> fakturaer = kjoringer.fakturaer(kj.id());
         Lg04Leser.Lg04Innhold fil = leser.les(bytes);
         if (!fil.gyldig()) {
-            return Lg04AvstemmingVisning.feil("Den arkiverte LG04-filen er ikke gyldig: " + String.join("; ", fil.feil()));
+            return Lg04AvstemmingVisning.feil("Den arkiverte LG04-filen er ikke gyldig: " + String.join("; ", fil.feil()), del);
         }
         return Lg04AvstemmingVisning.fraArkiv(fil.antallOrdrer(), fil.sumOre(),
-                ordrerFor(kj, fakturaer, produktById(), "").size(), sumOre(fakturaer), fakturaer.size(), sha256);
+                ordrerFor(kj, fakturaer, produktById(), "").size(), sumOre(fakturaer), fakturaer.size(), sha256, del);
     }
 
     /**
@@ -459,7 +538,7 @@ public class EksportService {
      */
     private List<Lg04Ordre> ordrerFor(Fakturakjoring kj, List<Faktura> fakturaer, Map<Long, Produkt> produktById,
                                       String batchId) {
-        return byggOrdrer(fakturaer, produktById, kj, batchId);
+        return byggOrdrer(fakturaer, produktById, kj, batchId, 1);
     }
 
     /** The run's amount in øre, with the export's own rounding: Σ over lines, not over invoices. */
@@ -488,9 +567,9 @@ public class EksportService {
     }
 
     private List<Lg04Ordre> byggOrdrer(List<Faktura> fakturaer, Map<Long, Produkt> produktById, Fakturakjoring kj,
-                                       String batchId) {
+                                       String batchId, int forsteOrdreNr) {
         List<Lg04Ordre> ordrer = new ArrayList<>();
-        int ordreNr = 1;
+        int ordreNr = forsteOrdreNr;
         for (Faktura f : fakturaer) {
             // One order per reference pair on the invoice — almost always exactly one.
             Map<List<String>, List<Lg04Ordre.Lg04Ordrelinje>> perReferanse = new LinkedHashMap<>();

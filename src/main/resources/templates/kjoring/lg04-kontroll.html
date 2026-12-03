@@ -3,7 +3,7 @@
 <head th:replace="~{layout :: head('LG04-kontroll')}"></head>
 <body data-color-scheme="auto" data-size="md" data-color="neutral" hx-boost="true">
 <th:block th:replace="~{layout :: topbar('kjoringer')}"></th:block>
-<main id="hovedinnhold" class="side" tabindex="-1" th:with="a=${kontroll}">
+<main id="hovedinnhold" class="side" tabindex="-1">
     <nav class="ds-breadcrumbs" aria-label="Du er her:">
         <a class="ds-link" th:href="@{/kjoringer/{id}/kontroller(id=${kjoring.id()})}"
            aria-label="Tilbake til Kontroller">Kontroller</a>
@@ -19,6 +19,9 @@
     <p class="ds-paragraph">Den arkiverte LG04-filen er lest på nytt, sjekksummen er kontrollert mot eksporten, og
         ordrer og beløp er sammenlignet med kjøringen. Ingenting er endret.</p>
 
+    <!-- A credit correction has two LG04 files (OQ-29 b); each is checked on its own. -->
+    <div class="seksjon" th:each="a : ${kontrollFiler}">
+    <h2 class="ds-heading" data-size="xs" th:if="${kontrollFiler.size() > 1}" th:text="${a.delNavn()}">Kreditnotaer</h2>
     <div class="ds-alert" data-color="danger" th:if="${a.kilde().name() == 'FEIL'}">
         <p th:text="|LG04-filen kunne ikke avstemmes: ${a.feil()}|">Kunne ikke avstemmes</p></div>
     <div class="seksjon" th:unless="${a.kilde().name() == 'FEIL'}">
@@ -36,6 +39,7 @@
             <tr><th scope="row">SHA-256</th><td colspan="2"><code th:text="${a.sha256()}">…</code></td></tr>
             </tbody>
         </table>
+    </div>
     </div>
 </main>
 </body>

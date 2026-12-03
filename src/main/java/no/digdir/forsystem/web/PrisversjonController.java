@@ -42,6 +42,7 @@ class PrisversjonController {
         model.addAttribute("versjon", versjon);
         model.addAttribute("produkter", prisversjoner.produkterFor(id));
         model.addAttribute("prisPerProdukt", prisPerProdukt);
+        model.addAttribute("kostnadsprodukter", prisversjoner.kostnadsprodukter());
         model.addAttribute("dekning", prisversjoner.dekning(versjon));
         return "prisversjon/detalj";
     }
@@ -64,6 +65,22 @@ class PrisversjonController {
     String settTerskelverdi(@PathVariable Long id, @RequestParam BigDecimal terskelverdi) {
         prisversjoner.settTerskelverdi(id, terskelverdi);
         return "redirect:/prisversjoner/" + id + "#terskelverdi";
+    }
+
+    @PostMapping("/{id}/kopier")
+    String kopier(@PathVariable Long id, @RequestParam String navn,
+                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate gyldigFra,
+                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate gyldigTil) {
+        var ny = prisversjoner.kopierTilUtkast(id, navn, gyldigFra, gyldigTil);
+        return "redirect:/prisversjoner/" + ny.id();
+    }
+
+    @PostMapping("/{id}/datoer")
+    String endreDatoer(@PathVariable Long id,
+                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate gyldigFra,
+                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate gyldigTil) {
+        prisversjoner.endreDatoer(id, gyldigFra, gyldigTil);
+        return "redirect:/prisversjoner/" + id;
     }
 
     @PostMapping("/{id}/aktiver")

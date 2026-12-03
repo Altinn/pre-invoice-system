@@ -255,6 +255,9 @@ create table lg04_avstemming (
     avstemt_av text not null, avstemt_at timestamptz not null default now(),
     check (antall_ordrer_fil = antall_ordrer_kjoring and sum_ore_fil = sum_ore_kjoring)
 );
+-- V23 (OQ-29 b): a credit correction is two LG04 files, each reconciled on its own. kjoring_id is no
+-- longer unique; `del` is KREDITNOTAER / NYE_FAKTURAER (NULL = the whole run), unique per run.
+alter table lg04_avstemming add column del text check (del in ('KREDITNOTAER', 'NYE_FAKTURAER'));
 
 -- V10: which usage rows a blocking finding kept off the invoice.
 create table kontrollfunn_bruksdata (

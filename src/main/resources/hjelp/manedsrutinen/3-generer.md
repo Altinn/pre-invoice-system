@@ -26,7 +26,7 @@ Du trenger rollen FORVALTER for å generere og for å endre tekstene på faktura
 2. Åpne kjøringen med [Åpne](knapp:). Kjøringen får status «Venter på godkjenning», og siden viser «Neste steg: kontroller og godkjenn».
 3. Les **Sammendrag** på fanen [Oversikt](knapp:): antall fakturaer, antall LG04-ordrer, antall linjer, og sum eksl. og inkl. mva. Mva er 25 % og regnes per faktura, så summen kan avvike med noen øre fra andre rapporter.
 4. Åpne fanen [Fakturaer](knapp:) og se gjennom listen. Trykk [Linjer](knapp:) på en faktura for å se linjene. Kundene som ikke får faktura fordi de er under terskelverdien, står i listen «Faktureres ikke (under terskelverdi)». Se [Slik grupperes fakturaer](../forsta-systemet/slik-grupperes-fakturaer.md).
-5. Åpne fanen [Kontroller](knapp:). Under Avstemming bruksdata ser du om all importert bruk kom med, og årsaken for hver rad som ikke kom med.
+5. Åpne fanen [Kontroller](knapp:). Under Avstemming bruksdata ser du om all importert bruk kom med, og årsaken for hver rad som ikke kom med. Under tabellen står når datagrunnlaget ble hentet fra datavarehuset eller lastet opp fra fil.
 6. Last ned fakturagrunnlaget fra fanen [Filer](knapp:) hvis du vil ta stikkprøver i Excel. Det går også før godkjenning, og filnavnet viser statusen. Se [Last ned fakturagrunnlag](../slik-gjor-du/last-ned-fakturagrunnlag.md).
 7. Sjekk **Tekster på fakturaen** på Oversikt: Topptekst, Bunntekst og Vår referanse. De er fylt ut på forhånd. Vil Økonomi ha noe annet denne måneden, endrer du dem og trykker [Lagre tekstene](knapp:). Se [Endre fakturatekster](../slik-gjor-du/endre-fakturatekster.md).
 

@@ -1,7 +1,7 @@
 ---
 tittel: Korrigering og avregning
 sammendrag: Forklarer hvordan en måned korrigeres etter eksport, hva som fungerer i dag, og hva som ikke er tilgjengelig i produksjon ennå.
-oppdatert: 2026-11-26
+oppdatert: 2026-12-03
 rolle: LESER
 apne-i-appen: /bruksdata
 apne-i-appen-tekst: Åpne Bruksdata
@@ -41,6 +41,7 @@ Det betyr i praksis:
 
 - Du kan velge kunder og metode, lage korrigeringen, skrive inn fakturanumrene, kontrollere og godkjenne den.
 - Du kan ikke sende den til regnskap som LG04-fil før OQ-6 er avgjort og testet.
+- Når eksporten slås på, blir en korrigering med kreditering til **to LG04-filer**: én med kreditnotaene og én med de nye fakturaene (bestemt av Økonomi og Regnskap 2026-12-03). Hver fil avstemmes for seg, og begge sendes til regnskap.
 - Er en korrigering nødvendig før det, må Økonomi avgjøre hvordan den håndteres utenfor forsystem.
 
 ## Gode å vite
