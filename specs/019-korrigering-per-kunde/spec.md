@@ -460,6 +460,10 @@ line or every line, and its format; confirmation of (h) one credit note per invo
   difference, positive or negative)? One for all cases, or chosen per correction?
 - **(b) «To kjøringer per endring»**: should the credit and the new invoice be in the same LG04 file,
   in two files, or in two separately approved runs? In which order must Unit4 receive them?
+  **Answered 2026-12-03 (Økonomi, after a meeting with Regnskap): two LG04 files**, one with the credit
+  notes and one with the new invoices (it was «same file» on 2026-11-26). The order is not stated.
+  Export of corrections stays disabled until VIS settles how a credit note is written (OQ-6), so the
+  split is built together with that.
 - **(c) Credited invoice number**: ~~which LG04 field and its length~~ — answered 2026-11-24:
   `text1`, 100 characters, positions 3545–3644 counted from 1 (offset 3544 from 0), unused by FEL
   today. Still open: header line only or every line of the order, the allowed format, whether it
