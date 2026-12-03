@@ -18,6 +18,7 @@ class PrisversjonServiceIT extends IntegrationTest {
     @Autowired PrisversjonService service;
     @Autowired ProduktRepository produkter;
     @Autowired HendelsesloggRepository hendelser;
+    @Autowired ProduktKildenavnRepository kildenavn;
 
     @Test
     void versionPageListsActiveProductsAndInactiveOnesItAlreadyPrices() {
@@ -65,6 +66,63 @@ class PrisversjonServiceIT extends IntegrationTest {
         assertThatThrownBy(() -> service.aktiver(v.id()))
                 .isInstanceOf(Regelbrudd.class)
                 .hasMessageContaining("mangler pris");
+    }
+
+    @Test
+    void costProductNeedsNoPriceToActivate() {
+        // Kickoff row: Altinn Studio applikasjonsinfrastruktur is billed at the Azure cost, not a unit price.
+        Produkt appinfra = produkter.findByKode("appinfra").orElseThrow();
+        Produkt varsling = produkter.findByKode("varsling").orElseThrow();
+        kildenavn.save(new ProduktKildenavn(null, "DWH", "test-azure", appinfra.id(), "AZURE_KOSTNAD"));
+        // Mixed volume and cost still needs a price.
+        kildenavn.save(new ProduktKildenavn(null, "DWH", "test-sms", varsling.id(), "SMS_KOSTNAD"));
+        kildenavn.save(new ProduktKildenavn(null, "DWH", "test-epost", varsling.id(), "BRUKSVOLUM"));
+        assertThat(service.kostnadsprodukter()).contains(appinfra.id()).doesNotContain(varsling.id());
+
+        Prisversjon v = service.opprettUtkast("kostnad", LocalDate.of(2033, 1, 1), null);
+        produkter.findByAktivTrue().stream().filter(p -> !p.id().equals(appinfra.id()))
+                .forEach(p -> service.settPris(v.id(), p.id(), new BigDecimal("1.0000")));
+
+        service.aktiver(v.id());
+
+        assertThat(service.hent(v.id()).statusEnum()).isEqualTo(PrisversjonStatus.AKTIV);
+    }
+
+    @Test
+    void copyMakesADraftWithTheSamePricesAndThreshold() {
+        Prisversjon kilde = service.opprettUtkast("2034", LocalDate.of(2034, 1, 1), LocalDate.of(2034, 12, 31));
+        prisAlleAktive(kilde.id(), "2.5000");
+        service.settTerskelverdi(kilde.id(), new BigDecimal("55"));
+        service.aktiver(kilde.id());
+
+        Prisversjon kopi = service.kopierTilUtkast(kilde.id(), " 2035 ", LocalDate.of(2035, 1, 1), null);
+
+        assertThat(kopi.statusEnum()).isEqualTo(PrisversjonStatus.UTKAST);
+        assertThat(kopi.navn()).isEqualTo("2035");
+        assertThat(kopi.terskelverdi()).isEqualByComparingTo("55");
+        assertThat(service.priser(kopi.id())).hasSameSizeAs(service.priser(kilde.id()))
+                .allSatisfy(p -> assertThat(p.enhetspris()).isEqualByComparingTo("2.5"));
+        // The copy is a draft: its prices change without touching the source.
+        Long produkt = service.priser(kopi.id()).getFirst().produktId();
+        service.settPris(kopi.id(), produkt, new BigDecimal("3.0000"));
+        assertThat(service.priser(kilde.id())).allSatisfy(p -> assertThat(p.enhetspris()).isEqualByComparingTo("2.5"));
+    }
+
+    @Test
+    void draftDatesCanBeChangedUntilActivation() {
+        Prisversjon v = service.opprettUtkast("feil dato", LocalDate.of(2036, 1, 1), null);
+
+        service.endreDatoer(v.id(), LocalDate.of(2036, 2, 1), LocalDate.of(2036, 12, 31));
+
+        assertThat(service.hent(v.id()).gyldigFra()).isEqualTo(LocalDate.of(2036, 2, 1));
+        assertThat(service.hent(v.id()).gyldigTil()).isEqualTo(LocalDate.of(2036, 12, 31));
+        assertThatThrownBy(() -> service.endreDatoer(v.id(), LocalDate.of(2036, 5, 1), LocalDate.of(2036, 4, 1)))
+                .isInstanceOf(Regelbrudd.class).hasMessageContaining("før gyldig fra");
+
+        prisAlleAktive(v.id(), "1.0000");
+        service.aktiver(v.id());
+        assertThatThrownBy(() -> service.endreDatoer(v.id(), LocalDate.of(2036, 3, 1), null))
+                .isInstanceOf(Regelbrudd.class).hasMessageContaining("bare endres i et utkast");
     }
 
     @Test

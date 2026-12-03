@@ -20,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  *   <li>prices may only be set on an UTKAST version;</li>
  *   <li>activation requires that every <em>active</em> product has a price in the version, and that
- *       no other AKTIV version overlaps this one's date range;</li>
+ *       no other AKTIV version overlaps this one's date range. A cost product (every source name maps to
+ *       a cost type, e.g. Altinn Studio applikasjonsinfrastruktur on AZURE_KOSTNAD) needs no price: it is
+ *       invoiced at the amount that comes in, and generation never looks up its price;</li>
  *   <li>lifecycle is one-way UTKAST → AKTIV → ARKIVERT.</li>
  * </ul>
  */
@@ -33,14 +35,32 @@ public class PrisversjonService {
     private final PrisversjonRepository prisversjoner;
     private final PrisRepository priser;
     private final ProduktRepository produkter;
+    private final ProduktKildenavnRepository kildenavn;
     private final AuditService audit;
 
     PrisversjonService(PrisversjonRepository prisversjoner, PrisRepository priser,
-                       ProduktRepository produkter, AuditService audit) {
+                       ProduktRepository produkter, ProduktKildenavnRepository kildenavn, AuditService audit) {
         this.prisversjoner = prisversjoner;
         this.priser = priser;
         this.produkter = produkter;
+        this.kildenavn = kildenavn;
         this.audit = audit;
+    }
+
+    /**
+     * Products invoiced at the cost that comes in, not at a unit price: every source name mapped to the
+     * product has a cost type (AZURE_KOSTNAD, SMS_KOSTNAD). A product with no mapping, or with any
+     * BRUKSVOLUM mapping, is priced per unit.
+     */
+    @Transactional(readOnly = true)
+    public Set<Long> kostnadsprodukter() {
+        Map<Long, Boolean> bareKostnad = new LinkedHashMap<>();
+        for (ProduktKildenavn k : kildenavn.findAll()) {
+            boolean kostnad = !"BRUKSVOLUM".equals(k.type());
+            bareKostnad.merge(k.produktId(), kostnad, Boolean::logicalAnd);
+        }
+        return bareKostnad.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
     }
 
     @Transactional(readOnly = true)
@@ -79,17 +99,62 @@ public class PrisversjonService {
     }
 
     public Prisversjon opprettUtkast(String navn, LocalDate gyldigFra, LocalDate gyldigTil) {
+        sjekkDatoer(gyldigFra, gyldigTil);
+        Prisversjon lagret = prisversjoner.save(new Prisversjon(
+                null, navn, gyldigFra, gyldigTil, PrisversjonStatus.UTKAST.name(),
+                Prisversjon.STANDARD_TERSKELVERDI));
+        audit.logg(Handling.OPPRETTET, ENTITET, lagret.id(), Map.of("navn", navn));
+        return lagret;
+    }
+
+    /**
+     * Copy a version of any status into a new UTKAST (kickoff row «kopiere prisversjon»): same prices and
+     * terskelverdi, a new name and date range. Everything stays editable in the draft.
+     */
+    public Prisversjon kopierTilUtkast(Long kildeId, String navn, LocalDate gyldigFra, LocalDate gyldigTil) {
+        Prisversjon kilde = hent(kildeId);
+        if (navn == null || navn.isBlank()) {
+            throw new Regelbrudd("Gi den nye prisversjonen et navn");
+        }
+        sjekkDatoer(gyldigFra, gyldigTil);
+        Prisversjon ny = prisversjoner.save(new Prisversjon(
+                null, navn.strip(), gyldigFra, gyldigTil, PrisversjonStatus.UTKAST.name(), kilde.terskelverdi()));
+        List<Pris> kopier = priser.findByPrisversjonId(kildeId).stream()
+                .map(p -> new Pris(null, ny.id(), p.produktId(), p.enhetspris()))
+                .toList();
+        priser.saveAll(kopier);
+        Map<String, Object> detaljer = new LinkedHashMap<>();
+        detaljer.put("navn", ny.navn());
+        detaljer.put("kopiertFra", kildeId);
+        detaljer.put("antallPriser", kopier.size());
+        audit.logg(Handling.OPPRETTET, ENTITET, ny.id(), detaljer);
+        return ny;
+    }
+
+    /** Change the date range of an UTKAST (kickoff row «endre dato i prisutkast»). Locked from activation on. */
+    public void endreDatoer(Long prisversjonId, LocalDate gyldigFra, LocalDate gyldigTil) {
+        Prisversjon versjon = hent(prisversjonId);
+        if (versjon.statusEnum() != PrisversjonStatus.UTKAST) {
+            throw new Regelbrudd("Datoene kan bare endres i et utkast (versjonen er " + versjon.status() + ")");
+        }
+        sjekkDatoer(gyldigFra, gyldigTil);
+        prisversjoner.save(new Prisversjon(versjon.id(), versjon.navn(), gyldigFra, gyldigTil,
+                versjon.status(), versjon.terskelverdi()));
+        Map<String, Object> detaljer = new LinkedHashMap<>();
+        detaljer.put("gyldigFraFra", versjon.gyldigFra());
+        detaljer.put("gyldigFraTil", gyldigFra);
+        detaljer.put("gyldigTilFra", versjon.gyldigTil() == null ? "" : versjon.gyldigTil());
+        detaljer.put("gyldigTilTil", gyldigTil == null ? "" : gyldigTil);
+        audit.logg(Handling.ENDRET, ENTITET, prisversjonId, detaljer);
+    }
+
+    private static void sjekkDatoer(LocalDate gyldigFra, LocalDate gyldigTil) {
         if (gyldigFra == null) {
             throw new Regelbrudd("Gyldig fra må angis");
         }
         if (gyldigTil != null && gyldigTil.isBefore(gyldigFra)) {
             throw new Regelbrudd("Gyldig til kan ikke være før gyldig fra");
         }
-        Prisversjon lagret = prisversjoner.save(new Prisversjon(
-                null, navn, gyldigFra, gyldigTil, PrisversjonStatus.UTKAST.name(),
-                Prisversjon.STANDARD_TERSKELVERDI));
-        audit.logg(Handling.OPPRETTET, ENTITET, lagret.id(), Map.of("navn", navn));
-        return lagret;
     }
 
     /** Insert or update the unit price for a product in an UTKAST version. */
@@ -161,8 +226,9 @@ public class PrisversjonService {
 
     private void sjekkAlleAktiveProdukterHarPris(Prisversjon versjon) {
         List<Long> medPris = priser.findByPrisversjonId(versjon.id()).stream().map(Pris::produktId).toList();
+        Set<Long> kostnad = kostnadsprodukter();
         List<String> mangler = produkter.findByAktivTrue().stream()
-                .filter(p -> !medPris.contains(p.id()))
+                .filter(p -> !medPris.contains(p.id()) && !kostnad.contains(p.id()))
                 .map(Produkt::kode)
                 .sorted()
                 .toList();

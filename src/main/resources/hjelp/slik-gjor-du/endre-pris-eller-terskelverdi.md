@@ -1,7 +1,7 @@
 ---
 tittel: Endre en pris eller terskelverdien
 sammendrag: Pris og terskelverdi kan bare endres i et utkast, så en aktiv versjon må erstattes av en ny.
-oppdatert: 2026-11-17
+oppdatert: 2026-12-03
 rolle: FORVALTER
 apne-i-appen: /prisversjoner
 apne-i-appen-tekst: Åpne Prisversjoner
@@ -15,6 +15,7 @@ Enhetspriser og terskelverdi hører til prisversjonen og låses når versjonen a
 1. Åpne [Prisversjoner](/prisversjoner) og trykk [Åpne](knapp:) på utkastet.
 2. **Pris:** skriv ny **Enhetspris** på produktets rad og trykk [Lagre](knapp:) på raden. Enhetspriser lagres med opptil fire desimaler.
 3. **Terskelverdi:** skriv beløpet i feltet «Terskelverdi (kr eksl. mva per kunde per måned)» og trykk [Lagre terskelverdi](knapp:).
+4. **Datoer:** åpne «Endre datoer», rett **Gyldig fra** og **Gyldig til**, og trykk [Lagre datoer](knapp:).
 
 Du kan ikke lagre en negativ pris eller terskelverdi. Terskelverdien rundes til to desimaler.
 
@@ -29,8 +30,8 @@ Kunder med samlet beløp for måneden **lik eller under** terskelverdien får in
 
 Prisene vises, men feltene er låst. Slik endrer du dem:
 
-1. Lag en ny prisversjon med riktig **Gyldig fra**, se [Lag en ny prisversjon](lag-prisversjon.md).
-2. Sett prisene og terskelverdien i den nye versjonen.
+1. Åpne versjonen, åpne «Kopier til nytt utkast», gi utkastet et navn og riktig **Gyldig fra**, og trykk [Lag utkast](knapp:). Utkastet får samme priser og terskelverdi.
+2. Endre prisene og terskelverdien som skal endres i det nye utkastet.
 3. Aktiver den.
 
 To aktive versjoner kan ikke overlappe i tid. Dekker den gamle versjonen de samme datoene, må du arkivere den før du kan aktivere den nye. Sørg for at den nye versjonen dekker alle perioder du skal kjøre.

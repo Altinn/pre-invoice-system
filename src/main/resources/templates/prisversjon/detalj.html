@@ -25,9 +25,30 @@
         <strong th:text="${dekning.tekst()}">Brukes for kjøringer fra januar 2027 og fremover.</strong>
     </p>
 
+    <!-- Kickoff row «endre dato i prisutkast»: dates stay editable until activation. -->
+    <details class="ds-details ikke-utskrift" th:if="${utkast}" id="datoer">
+        <summary>Endre datoer</summary>
+        <div>
+            <form th:action="@{/prisversjoner/{id}/datoer(id=${versjon.id()})}" method="post" class="rad">
+                <th:block th:replace="~{layout :: csrf}"></th:block>
+                <div class="ds-field">
+                    <label class="ds-label" for="endre-fra">Gyldig fra</label>
+                    <input class="ds-input" id="endre-fra" name="gyldigFra" type="date" required
+                           th:value="${versjon.gyldigFra()}">
+                </div>
+                <div class="ds-field">
+                    <label class="ds-label" for="endre-til">Gyldig til <span class="ds-tag" data-color="info" data-size="sm">Valgfritt</span></label>
+                    <input class="ds-input" id="endre-til" name="gyldigTil" type="date" th:value="${versjon.gyldigTil()}">
+                </div>
+                <button class="ds-button" data-variant="secondary" type="submit">Lagre datoer</button>
+            </form>
+        </div>
+    </details>
+
     <div class="ds-alert bred" data-color="info" role="status" th:if="${utkast}">
         <p>Utkast: sett enhetspris per produkt, deretter aktiver. Aktivering krever pris på alle aktive
-            produkter og at datointervallet ikke overlapper en annen aktiv versjon.</p>
+            produkter og at datointervallet ikke overlapper en annen aktiv versjon. Produkter som faktureres
+            etter faktisk kostnad (som Altinn Studio applikasjonsinfrastruktur) trenger ingen enhetspris.</p>
     </div>
 
     <!-- Invoice threshold (specs/011, OQ-22): part of the price model, locked on activation like the prices. -->
@@ -62,7 +83,10 @@
                 <span class="ds-tag" data-color="neutral" data-size="sm" th:unless="${p.aktiv()}">inaktiv</span>
             </td>
             <td th:text="${p.kode()}">melding</td>
-            <td class="hoyre">
+            <td class="hoyre" th:if="${kostnadsprodukter.contains(p.id()) and pris == null}">
+                <span class="liten">Ingen enhetspris – faktureres etter faktisk kostnad</span>
+            </td>
+            <td class="hoyre" th:unless="${kostnadsprodukter.contains(p.id()) and pris == null}">
                 <form th:if="${utkast}" th:action="@{/prisversjoner/{id}/pris(id=${versjon.id()})}"
                       method="post" class="rad rad-slutt">
                     <th:block th:replace="~{layout :: csrf}"></th:block>
@@ -77,6 +101,32 @@
         </tr>
         </tbody>
     </table>
+
+    <!-- Kickoff row «kopiere prisversjon»: start a new draft from this version's prices and terskelverdi. -->
+    <details class="ds-details ikke-utskrift seksjon" id="kopier">
+        <summary>Kopier til nytt utkast</summary>
+        <div>
+            <p class="ds-paragraph liten">Det nye utkastet får samme priser og terskelverdi som denne versjonen.
+                Du kan endre alt i utkastet før du aktiverer det.</p>
+            <form th:action="@{/prisversjoner/{id}/kopier(id=${versjon.id()})}" method="post" class="rad">
+                <th:block th:replace="~{layout :: csrf}"></th:block>
+                <div class="ds-field">
+                    <label class="ds-label" for="kopi-navn">Navn</label>
+                    <input class="ds-input" id="kopi-navn" name="navn" required
+                           th:placeholder="|Kopi av ${versjon.navn()}|">
+                </div>
+                <div class="ds-field">
+                    <label class="ds-label" for="kopi-fra">Gyldig fra</label>
+                    <input class="ds-input" id="kopi-fra" name="gyldigFra" type="date" required>
+                </div>
+                <div class="ds-field">
+                    <label class="ds-label" for="kopi-til">Gyldig til <span class="ds-tag" data-color="info" data-size="sm">Valgfritt</span></label>
+                    <input class="ds-input" id="kopi-til" name="gyldigTil" type="date">
+                </div>
+                <button class="ds-button" data-variant="secondary" type="submit">Lag utkast</button>
+            </form>
+        </div>
+    </details>
 
     <div class="rad ikke-utskrift">
         <form th:if="${utkast}" th:action="@{/prisversjoner/{id}/aktiver(id=${versjon.id()})}" method="post">
