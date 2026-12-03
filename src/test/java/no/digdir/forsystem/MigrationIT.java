@@ -37,8 +37,9 @@ class MigrationIT {
         // control findings (specs/013), and V16 the DWH source groups (specs/017). V17 keeps the customer
         // values per import and V18 drops the customer registry (specs/018). V19 groups comparisons per
         // customer (specs/019), and V20 lets a customer be dismissed with a reason (specs/019 story 4),
-        // and V21 adds settlement runs (specs/020); V22 adds credit notes (specs/019 story 5).
-        assertThat(applied).isEqualTo(22);
+        // and V21 adds settlement runs (specs/020); V22 adds credit notes (specs/019 story 5); V23 lets a credit
+        // correction have two LG04 files (OQ-29 b).
+        assertThat(applied).isEqualTo(23);
     }
 
     @Test

@@ -127,17 +127,21 @@
             <h3 class="ds-heading" data-size="2xs">Til e-post til regnskap</h3>
             <!-- Buntnummer and invoice count as regnskap sees them in the file: an invoice split by reference is several orders. -->
             <pre id="epost" class="ds-paragraph epost bred" data-size="sm"
-                 th:with="a=${lg04Avstemming}, fraFil=${a != null and a.kilde().name() != 'FEIL'}"
-                 th:text="|Hei, kan dere lese inn denne LG04-filen?
+                 th:with="a=${lg04Avstemming}, fraFil=${a != null and a.kilde().name() != 'FEIL'},
+                          lg04Tekst=${'
+
+' + #strings.listJoin(lg04Filer.?[kilde().name() != 'FEIL'].![delNavn() + ': ' + antallOrdrerFil() + ' fakturaer, ' + @tall.belop(belopFil()) + ' kr eksl. mva'], '
+')}"
+                 th:text="|Hei, kan dere lese inn ${lg04Filer.size() > 1 ? 'disse to LG04-filene? Kreditnotaene og de nye fakturaene ligger i hver sin fil.' : 'denne LG04-filen?'}
 
 Område: Altinn
 Buntnummer: ${a != null and a.buntnummer() != null ? a.buntnummer() : 'ukjent'}
 Periode: ${kjoring.erAvregning() ? kjoring.periodeLabel() : sammendrag.periode() + ' (' + sammendrag.periode().norskLabel() + ')'}
 Antall fakturaer: ${fraFil ? a.antallOrdrerFil() : sammendrag.antallFakturaer()}
 Samlet beløp eksl. mva: ${@tall.belop(sammendrag.sumBelop())} kr
-Samlet beløp inkl. mva: ${@tall.belop(sammendrag.sumInklMva())} kr|">…</pre>
+Samlet beløp inkl. mva: ${@tall.belop(sammendrag.sumInklMva())} kr${lg04Filer.size() > 1 ? lg04Tekst : ''}|">…</pre>
             <p class="ds-paragraph ikke-utskrift" data-size="sm">Teksten kopieres til utklippstavlen. Lim den inn i en e-post
-                til <a class="ds-link" href="mailto:regnskap@digdir.no">regnskap@digdir.no</a> og legg ved LG04-filen. Forsystemet sender ikke e-posten selv.</p>
+                til <a class="ds-link" href="mailto:regnskap@digdir.no">regnskap@digdir.no</a> og legg ved LG04-filen<span th:if="${lg04Filer.size() > 1}"> (begge filene for en korrigering med kreditnotaer)</span>. Forsystemet sender ikke e-posten selv.</p>
             <div class="rad ikke-utskrift">
                 <button class="ds-button" data-color="accent" type="button"
                         onclick="navigator.clipboard.writeText(document.getElementById('epost').innerText); this.textContent='Kopiert';">Kopier e-post</button>

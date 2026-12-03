@@ -1,7 +1,7 @@
 ---
 tittel: Filene forsystem lager
 sammendrag: Hva LG04-filen, PDF-zip-en, CSV og XLSX er, hvor du laster dem ned og hvem de vanligvis går til.
-oppdatert: 2026-11-17
+oppdatert: 2026-12-03
 relatert: [manedsrutinen/6-eksporter, slik-gjor-du/last-ned-fakturagrunnlag, slik-gjor-du/kopier-epost-til-regnskap, oppslag/csv-format, slik-gjor-du/er-lg04-lastet-ned]
 nokkelord: [lg04, pdf, zip, csv, xlsx, eksportfil, nedlasting, regneark, unit4, sha-256]
 ---
@@ -17,6 +17,8 @@ Når en kjøring eksporteres, lager forsystem fire filer og arkiverer dem. Dette
 | **XLSX** | Alle fakturalinjer som Excel-regneark, med samme kolonner som nedlastingen før godkjenning. | Til analyse og kontroll. |
 
 Filnavnene inneholder perioden, for eksempel `lg04-2027-01.txt` og `pdf-2027-01.zip`.
+
+En korrigering som krediterer og fakturerer på nytt, gir **to LG04-filer**: én med kreditnotaene (`…-kreditnotaer.txt`) og én med de nye fakturaene (`…-nye-fakturaer.txt`). Begge skal til regnskap. Fanen **Kontroller** viser avstemmingen for hver fil.
 
 ### Om LG04
 

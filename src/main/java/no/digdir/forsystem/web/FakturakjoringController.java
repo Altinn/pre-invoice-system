@@ -99,6 +99,8 @@ class FakturakjoringController {
         model.addAttribute("maaGodkjennesAvAnnen", kjoringer.maaGodkjennesAvAnnen(id));
         model.addAttribute("sammendrag", kjoringer.sammendrag(id));
         model.addAttribute("antallOrdrer", eksport.forventetAntallOrdrer(id));
+        var lg04Filer = eksport.avstemmingerFor(id);
+        model.addAttribute("lg04Filer", lg04Filer);
         model.addAttribute("lg04Avstemming", eksport.avstemmingFor(id).orElse(null));
         return "kjoring/detalj";
     }
@@ -115,7 +117,7 @@ class FakturakjoringController {
         model.addAttribute("avstemming", fane.kjoring().harMaanedsavstemming() ? avstemming.forKjoring(id) : null);
         model.addAttribute("antallValgteEndringer", fane.kjoring().erKorrigering()
                 ? kjoringer.valgteEndringIder(id).size() : 0);
-        model.addAttribute("lg04Avstemming", eksport.avstemmingFor(id).orElse(null));
+        model.addAttribute("lg04Filer", eksport.avstemmingerFor(id));
         model.addAttribute("utenFakturareferanse", kjoringer.utenFakturareferanse(id));
         return "kjoring/kontroller";
     }
@@ -264,7 +266,8 @@ class FakturakjoringController {
     @GetMapping("/{id}/lg04-kontroll")
     String lg04Kontroll(@PathVariable Long id, Model model) {
         model.addAttribute("kjoring", kjoringer.hent(id));
-        model.addAttribute("kontroll", eksport.kontrollerArkiv(id));
+        var filer = eksport.kontrollerArkiv(id);
+        model.addAttribute("kontrollFiler", filer);
         return "kjoring/lg04-kontroll";
     }
 

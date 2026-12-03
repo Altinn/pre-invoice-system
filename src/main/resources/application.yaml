@@ -54,7 +54,9 @@ forsystem:
     # Four-eyes: whoever generated a run may not approve it (Økonomi, 2026-10-13, BF1 T13).
     sidemannskontroll: ${FORSYSTEM_SIDEMANNSKONTROLL:true}
   # Hard gate: correction drafts may be reviewed, but Unit4 export remains disabled until OQ-6 is
-  # decided by Økonomi/VIS and the confirmed representation has passed a tt02 test import.
+  # decided by Økonomi/VIS and the confirmed representation has passed a tt02 test import. Turn it on
+  # only where Regnskap tests the files (tt02): a credit correction is then exported as two LG04 files
+  # (credit notes, new invoices; OQ-29 b), the credit notes as orders with negative amounts and no text1.
   korrigering:
     eksport-enabled: ${FORSYSTEM_KORRIGERING_EKSPORT_ENABLED:false}
   # Test tools: "Nullstill periode" permanently deletes a month's runs (also exported ones) and usage

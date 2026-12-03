@@ -462,8 +462,11 @@ line or every line, and its format; confirmation of (h) one credit note per invo
   in two files, or in two separately approved runs? In which order must Unit4 receive them?
   **Answered 2026-12-03 (Økonomi, after a meeting with Regnskap): two LG04 files**, one with the credit
   notes and one with the new invoices (it was «same file» on 2026-11-26). The order is not stated.
-  Export of corrections stays disabled until VIS settles how a credit note is written (OQ-6), so the
-  split is built together with that.
+  Built 2026-12-03: a KREDIT_OG_NY run is exported as `lg04-<periode>-v<n>-kreditnotaer.txt` and
+  `…-nye-fakturaer.txt`, each read back and reconciled on its own (`lg04_avstemming.del`, V23), with order
+  numbers running on from the first file into the second. Export of corrections stays behind
+  `forsystem.korrigering.eksport-enabled` (off in prod) until VIS settles how a credit note is written
+  (OQ-6); with it on (tt02), a credit note is an ordinary order with negative amounts and no `text1`.
 - **(c) Credited invoice number**: ~~which LG04 field and its length~~ — answered 2026-11-24:
   `text1`, 100 characters, positions 3545–3644 counted from 1 (offset 3544 from 0), unused by FEL
   today. Still open: header line only or every line of the order, the allowed format, whether it
