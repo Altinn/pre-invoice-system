@@ -77,14 +77,15 @@ written so that a missing one fails loudly rather than deploying something subtl
 | What | Who | Status |
 |---|---|---|
 | GitHub secrets `DIS_SYNCROOT_AZURE_{CLIENT_ID,TENANT_ID,SUBSCRIPTION_ID}` | platform | needed by `publish-syncroot.yml` |
-| Flux `OCIRepository` + `Kustomization` in dis-core pointing at `preinvoicingsystem/syncroot` | platform | onboarding step |
+| Flux `OCIRepository` + `Kustomization` in dis-core pointing at `preinvoicingsystem/syncroot` | platform | **configured** in tt02 and prod (prod 2026-12-04) |
 | ACR cache rule for `ghcr.io/altinn/pre-invoice-system` | platform | onboarding step |
 | Vault secret access — `groupObjectId` is set by each overlay | platform | **configured**, the PIS AKS Admin group for the environment; see below |
 | PostgreSQL access and server visibility in the Azure portal | platform | **configured**, Owner in tt02 and Reader in prod for the PIS AKS Admin group; portal visibility in both |
 | Entra app registration + the three vault secrets below | platform / Digdir IT | **done** (docs/07 OQ-17) — secrets written into the vault by the environment's PIS AKS Admin group once it is up |
 | Role-mapping groups (reader / maintainer / approver) | Digdir IT | **done** — object ids default in `application-prod.yaml` |
 | PostgreSQL authentication mode | both | **done** — Entra token auth (docs/07 OQ-16); smoke test on first deploy |
-| Externally advertised hostname | platform | tt02 **configured** via dis-edge, see [Edge](#edge--public-route-through-dis-edge); prod **TODO(OQ-17)**, a placeholder name is in place for testing |
+| Externally advertised hostname | platform | **configured** via dis-edge in tt02 and prod, see [Edge](#edge--public-route-through-dis-edge) |
+| DWH API access — the app identity needs the `Usage.Read` app role on the DWH API's app registration (`DWH_SCOPE` in `deployment.yaml`) | DWH team | prod **to do** — prod app identity object id `f0daee1e-b231-4462-a4c8-606fd82ccb6f` |
 
 ### Human access to the vault and database
 
@@ -156,7 +157,7 @@ edge-syncroot/tt02/  prod/ overlays: edge hostname, dis-core hostname
 | Environment | Public hostname (edge) | Upstream (core) |
 |---|---|---|
 | `tt02` | `preinvoicingsystem.tt02.dis.altinn.cloud` | `preinvoicingsystem.tt02.dis-core.altinn.cloud` |
-| `prod` | `preinvoicingsystem.prod.dis.altinn.cloud` (TODO(OQ-17), for testing) | `preinvoicingsystem.prod.dis-core.altinn.cloud` |
+| `prod` | `preinvoicingsystem.prod.dis.altinn.cloud` | `preinvoicingsystem.prod.dis-core.altinn.cloud` |
 
 The dis-core `HTTPRoute` keeps matching only its dis-core hostname. That is why the edge rewrites
 the Host header. If the core hostname changes, change both syncroots together.
