@@ -85,7 +85,7 @@ written so that a missing one fails loudly rather than deploying something subtl
 | Role-mapping groups (reader / maintainer / approver) | Digdir IT | **done** — object ids default in `application-prod.yaml` |
 | PostgreSQL authentication mode | both | **done** — Entra token auth (docs/07 OQ-16); smoke test on first deploy |
 | Externally advertised hostname | platform | **configured** via dis-edge in tt02 and prod, see [Edge](#edge--public-route-through-dis-edge) |
-| DWH API access — the app identity needs the `Usage.Read` app role on the DWH API's app registration (`DWH_SCOPE` in `deployment.yaml`) | DWH team | prod **to do** — prod app identity object id `f0daee1e-b231-4462-a4c8-606fd82ccb6f` |
+| DWH API access — the app identity needs the `Usage.Read` app role on the DWH API's app registration (`DWH_SCOPE` in `deployment.yaml`) | DWH team | done — tt02 and prod (prod granted 2026-12-08; prod app identity object id `f0daee1e-b231-4462-a4c8-606fd82ccb6f`) |
 
 ### Human access to the vault and database
 
@@ -148,7 +148,8 @@ client ──▶ preinvoicingsystem.<env>.dis.altinn.cloud        (dis-edge, Env
 
 ```
 edge-syncroot/base/preinvoicingsystem/
-  httproute.yaml           HTTPRoute: same match as the core route (PathPrefix /), Host rewrite only
+  httproute.yaml           HTTPRoute: same match as the core route (PathPrefix /), Host rewrite only,
+                           90 s request timeout
   backend.yaml             Envoy Backend -> the dis-core name on 443
   backendtlspolicy.yaml    verifies the dis-core certificate against the system CAs
 edge-syncroot/tt02/  prod/ overlays: edge hostname, dis-core hostname
@@ -161,6 +162,10 @@ edge-syncroot/tt02/  prod/ overlays: edge hostname, dis-core hostname
 
 The dis-core `HTTPRoute` keeps matching only its dis-core hostname. That is why the edge rewrites
 the Host header. If the core hostname changes, change both syncroots together.
+
+The edge route sets a 90 s request timeout. Envoy's default of 15 s cut off "Hent fra datavarehus"
+(the app waits up to 60 s for the DWH) with "upstream request timeout" in prod. Keep the edge timeout
+longer than the app's slowest request. The dis-core Traefik route sets no response timeout.
 
 Deploy with the **Publish edge syncroot** workflow (`publish-edge-syncroot.yml`) and choose the
 environment. It pushes `oci://altinncr.azurecr.io/preinvoicingsystem/edge-syncroot:<env>`. There is
