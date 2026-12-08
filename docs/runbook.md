@@ -213,6 +213,10 @@ built to be Azure-ready but not Azure-locked (docs/02):
   deployment) for testing by the forvaltere. Until OQ-18 is closed, only confirm (Bekreft) a DWH
   import in prod once the Kildenavn mapping in that environment matches what the product owners
   have confirmed.
+  Every fetch logs one line, `DWH-henting <periode>: HTTP <status>, <n> byte på <ms> ms (token <ms> ms)`
+  (WARN on an error status or no contact). The app waits up to 60 s (`forsystem.dwh.les-timeout`), and
+  the public edge route waits 90 s. If the logged times get close to 60 s, raise both together and
+  keep the edge higher (syncroot/README.md, Edge).
 
 When an environment is available: build the image (CI already publishes it), deploy to Container
 Apps or AKS with the `prod` profile, point `DB_*` at the managed PostgreSQL, set the OIDC issuer,

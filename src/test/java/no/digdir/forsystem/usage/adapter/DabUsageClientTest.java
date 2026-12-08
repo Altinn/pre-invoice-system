@@ -15,12 +15,16 @@ import no.digdir.forsystem.common.Periode;
 import no.digdir.forsystem.common.Regelbrudd;
 import no.digdir.forsystem.usage.DwhEgenskaper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 /** HTTP side of the DAB contract: the exact request, auth header, and transport failures. */
+@ExtendWith(OutputCaptureExtension.class)
 class DabUsageClientTest {
 
     private static final Periode JAN = Periode.av(2027, 1);
@@ -57,6 +61,24 @@ class DabUsageClientTest {
         server.expect(requestTo(FORVENTET)).andRespond(withServerError());
         assertThatThrownBy(() -> klient(null).hentMaaned(JAN))
                 .isInstanceOf(Regelbrudd.class).hasMessageContaining("HTTP 500");
+    }
+
+    @Test
+    void logsDurationStatusAndSizeButNeverTheToken(CapturedOutput logg) {
+        server.expect(requestTo(FORVENTET))
+                .andRespond(withSuccess("{\"value\":[]}", MediaType.APPLICATION_JSON));
+        klient(() -> "hemmelig-token").hentMaaned(JAN);
+
+        assertThat(logg.getOut()).containsPattern("DWH-henting 2027-01: HTTP 200, 12 byte på \\d+ ms \\(token \\d+ ms\\)")
+                .doesNotContain("hemmelig-token");
+    }
+
+    @Test
+    void logsDurationWhenTheDwhAnswersWithAnError(CapturedOutput logg) {
+        server.expect(requestTo(FORVENTET)).andRespond(withServerError());
+        assertThatThrownBy(() -> klient(null).hentMaaned(JAN)).isInstanceOf(Regelbrudd.class);
+
+        assertThat(logg.getOut()).containsPattern("DWH-henting 2027-01: HTTP 500 etter \\d+ ms");
     }
 
     private DabUsageClient klient(DwhTokenProvider tokens) {

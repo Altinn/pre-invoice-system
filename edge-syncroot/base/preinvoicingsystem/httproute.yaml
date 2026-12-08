@@ -28,3 +28,8 @@ spec:
           kind: Backend
           name: preinvoicingsystem
           port: 443
+      # Envoy's default is 15 s. "Hent fra datavarehus" waits up to 60 s for the DWH
+      # (forsystem.dwh.les-timeout), so a slow DWH answer gave "upstream request timeout"
+      # in prod (2026-12-08). Keep this longer than the app's own read timeout.
+      timeouts:
+        request: 90s
