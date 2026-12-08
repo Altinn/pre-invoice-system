@@ -46,6 +46,17 @@ spec:
       kind: MeshTLSAuthentication
       group: policy.linkerd.io
 ---
+# The identity the policy above requires: the Traefik gateway's Linkerd service account. Without
+# this object the reference dangles and every request through Traefik gets 403 (prod, 2026-12-08:
+# #15 had replaced it by mistake, and tt02 only kept working on the copy Flux left behind).
+apiVersion: policy.linkerd.io/v1alpha1
+kind: MeshTLSAuthentication
+metadata:
+  name: traefik
+spec:
+  identities:
+    - "altinn-traefik.traefik.serviceaccount.identity.linkerd.cluster.local"
+---
 # Kubelet probes are unauthenticated plain HTTP. Linkerd authorizes probe paths automatically
 # only while a Server has no HTTPRoutes of its own; the Traefik route above replaces the default
 # routes, so the probe paths must be re-authorized explicitly or the kubelet gets 403 and kills
