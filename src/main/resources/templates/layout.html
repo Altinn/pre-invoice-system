@@ -50,6 +50,38 @@
             <a class="hjelp-lenke" th:href="@{/hjelp}" th:attr="aria-current=${seksjon == 'hjelp'} ? 'page'">Hjelp</a>
         </div>
     </header>
+    <!-- Session warning (kickoff row «Nettsiden låser seg hvis man har vært inaktiv»): forsystem.js counts down
+         from the last request and opens this dialog before the session ends, then switches it to «logget ut».
+         Without that file nothing shows; a form sent after the end gives «Siden er utløpt» (error.html). -->
+    <dialog class="ds-dialog okt-varsel" id="okt-varsel" aria-labelledby="okt-varsel-tittel" closedby="any"
+            th:attr="data-okt-sekunder=${okt.sekunder()},data-okt-varsel-sekunder=${okt.varselSekunder()},data-okt-forleng=@{/okt/forleng}">
+        <div data-okt-tilstand="snart">
+            <h2 class="ds-heading" data-size="xs" id="okt-varsel-tittel">Du blir snart logget ut</h2>
+            <p class="ds-paragraph">Du blir logget ut om <strong data-okt-nedtelling>5:00</strong> fordi du ikke har
+                gjort noe i forsystem på en stund. Det du har skrevet inn, men ikke lagret, blir borte.</p>
+            <div class="rad">
+                <button class="ds-button" type="button" data-okt-fortsett autofocus>Fortsett å jobbe</button>
+            </div>
+        </div>
+        <div data-okt-tilstand="ute" hidden>
+            <h2 class="ds-heading" data-size="xs">Du er logget ut</h2>
+            <p class="ds-paragraph" th:text="|Økten ble avsluttet fordi du ikke har gjort noe i forsystem på ${okt.tekst()}. Det du har skrevet inn, men ikke lagret, er ikke sendt. Kopier det gjerne før du laster inn siden på nytt.|">
+                Økten ble avsluttet.</p>
+            <div class="rad">
+                <button class="ds-button" type="button" data-okt-last-inn>Last inn siden på nytt</button>
+                <button class="ds-button" data-variant="tertiary" type="button" command="close" commandfor="okt-varsel">Lukk</button>
+            </div>
+        </div>
+        <div data-okt-tilstand="frakoblet" hidden>
+            <h2 class="ds-heading" data-size="xs">Fikk ikke kontakt med forsystem</h2>
+            <p class="ds-paragraph">Du kan ha blitt logget ut, eller nettverket er borte. Det du har skrevet inn, men
+                ikke lagret, er ikke sendt. Kopier det gjerne før du laster inn siden på nytt.</p>
+            <div class="rad">
+                <button class="ds-button" type="button" data-okt-last-inn>Last inn siden på nytt</button>
+                <button class="ds-button" data-variant="tertiary" type="button" command="close" commandfor="okt-varsel">Lukk</button>
+            </div>
+        </div>
+    </dialog>
 </th:block>
 
 <!-- «Hjelp til denne siden» (specs/016 FR-021): place right after the h1 of a main page with the id of the

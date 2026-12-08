@@ -178,6 +178,109 @@
         });
     });
 
+    // ---- Session warning (kickoff row «Nettsiden låser seg hvis man har vært inaktiv») ------
+    // The session ends N seconds after the last request (data-okt-sekunder on #okt-varsel, from the server).
+    // Every page load and htmx request restarts the count; other tabs share it through localStorage, so
+    // working in one tab does not log you out of another. Typing in a form is not a request, which is why
+    // the dialog warns before the end. «Fortsett å jobbe» makes a request; a redirect back means the
+    // session is already gone. A request that fails at the network level (the login redirect included)
+    // shows «Fikk ikke kontakt» instead of leaving the page looking frozen.
+
+    var OKT_NOKKEL = 'forsystem.okt.sistAktiv';
+    var sistAktivHer = Date.now();
+    var oktLukket = false;
+
+    function oktDialog() { return document.getElementById('okt-varsel'); }
+
+    function sistAktiv() {
+        var delt = 0;
+        try { delt = Number(window.localStorage.getItem(OKT_NOKKEL)) || 0; } catch (ignorert) { /* privat vindu */ }
+        return Math.max(sistAktivHer, delt);
+    }
+
+    function merkAktiv() {
+        sistAktivHer = Date.now();
+        oktLukket = false;
+        try { window.localStorage.setItem(OKT_NOKKEL, String(sistAktivHer)); } catch (ignorert) { /* privat vindu */ }
+    }
+
+    function visOktTilstand(dialog, tilstand) {
+        dialog.querySelectorAll('[data-okt-tilstand]').forEach(function (del) {
+            del.hidden = del.getAttribute('data-okt-tilstand') !== tilstand;
+        });
+        dialog.setAttribute('data-tilstand', tilstand);
+        if (!dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
+    }
+
+    function nedtelling(sekunder) {
+        var s = Math.max(0, Math.ceil(sekunder));
+        var min = Math.floor(s / 60);
+        var sek = s % 60;
+        return min + ':' + (sek < 10 ? '0' : '') + sek;
+    }
+
+    function sjekkOkt() {
+        var dialog = oktDialog();
+        if (!dialog) return;
+        var tilstand = dialog.getAttribute('data-tilstand');
+        if (tilstand === 'ute' || tilstand === 'frakoblet') return; // only a reload helps now
+        var total = Number(dialog.getAttribute('data-okt-sekunder')) || 0;
+        var varsel = Number(dialog.getAttribute('data-okt-varsel-sekunder')) || 0;
+        if (!total) return;
+        var igjen = total - (Date.now() - sistAktiv()) / 1000;
+        if (igjen <= 0) {
+            visOktTilstand(dialog, 'ute');
+        } else if (igjen <= varsel) {
+            var teller = dialog.querySelector('[data-okt-nedtelling]');
+            if (teller) teller.textContent = nedtelling(igjen);
+            if (!dialog.open && !oktLukket) visOktTilstand(dialog, 'snart');
+        } else if (dialog.open) {
+            dialog.removeAttribute('data-tilstand'); // not «closed by the user»
+            dialog.close(); // another tab kept the session alive
+        }
+    }
+
+    setInterval(sjekkOkt, 1000);
+    merkAktiv();
+
+    document.addEventListener('htmx:afterRequest', function (e) {
+        if (e.detail && e.detail.xhr && e.detail.xhr.status > 0) merkAktiv();
+    });
+
+    document.addEventListener('htmx:sendError', function () {
+        var dialog = oktDialog();
+        if (dialog) visOktTilstand(dialog, 'frakoblet');
+    });
+
+    // Closing the warning without choosing means «leave me alone» until the session actually ends.
+    document.addEventListener('close', function (e) {
+        var dialog = e.target;
+        if (dialog.id !== 'okt-varsel') return;
+        if (dialog.getAttribute('data-tilstand') === 'snart') oktLukket = true;
+    }, true);
+
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('[data-okt-last-inn]')) {
+            window.location.reload();
+            return;
+        }
+        if (!e.target.closest('[data-okt-fortsett]')) return;
+        var dialog = oktDialog();
+        var adresse = dialog && dialog.getAttribute('data-okt-forleng');
+        if (!adresse) return;
+        fetch(adresse, { credentials: 'same-origin', redirect: 'manual', cache: 'no-store' })
+            .then(function (svar) {
+                if (svar.type === 'opaqueredirect' || !svar.ok) {
+                    visOktTilstand(dialog, 'ute');
+                    return;
+                }
+                merkAktiv();
+                dialog.removeAttribute('data-tilstand');
+                dialog.close();
+            })
+            .catch(function () { visOktTilstand(dialog, 'frakoblet'); });
+    });
+
     // ---- Links to an explanation open it (specs/010 FR-008) --------------------------------
     // A link to a closed <details> (e.g. the Kontroller tab's «Alvorlighet»/«Kode» headers) opens
     // it before the browser scrolls there; without this file the link still scrolls to it.
