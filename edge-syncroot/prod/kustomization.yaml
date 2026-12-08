@@ -13,8 +13,7 @@ patches:
       - op: add
         path: /spec/hostnames
         value:
-          # TODO(OQ-17): the externally advertised prod name is not decided yet. This one is in
-          # place so the route can be tested; replace it once the name is assigned.
+          # The public prod name, confirmed by the platform team (2026-12-04).
           - preinvoicingsystem.prod.dis.altinn.cloud
       # The dis-core HTTPRoute only matches its own hostname (syncroot/prod/kustomization.yaml).
       - op: replace

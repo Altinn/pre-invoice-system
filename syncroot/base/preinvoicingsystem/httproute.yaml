@@ -4,7 +4,8 @@
 # not modelled here yet: the dis-apim-operator's `Api` resource requires `content` (an OpenAPI /
 # swagger document) and this is a server-rendered Thymeleaf UI with no OpenAPI definition — the
 # `/api` REST surface is future work (docs/02, docs/06). Add `Backend` + `Api` once there is
-# a document to import and the external hostname and APIM product are assigned (TODO(OQ-17)).
+# a document to import and an APIM product is assigned. The public hostnames live in dis-edge
+# (edge-syncroot/).
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: HTTPRoute
 metadata:

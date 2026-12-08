@@ -7,8 +7,8 @@ produced for Unit4 (LG04 via DFØ), plus PDF detail views and CSV/XLSX.
 
 **Status**: MVP feature-complete (Phases 0–4); Phase 5 demo readiness done. The full monthly cycle
 runs locally end-to-end — see the demo below and [docs/runbook.md](docs/runbook.md). GitOps
-deployment to Altinn's `dis-core` cluster is configured in [syncroot/](syncroot/) but not yet
-live: it is blocked on the Entra and PostgreSQL-auth decisions in docs/07 (OQ-16, OQ-17).
+deployment to Altinn's `dis-core` cluster is configured in [syncroot/](syncroot/): tt02 is live,
+and prod's resources are up since 2026-12-04 (see syncroot/README.md for the remaining steps).
 
 ## Build & run
 
