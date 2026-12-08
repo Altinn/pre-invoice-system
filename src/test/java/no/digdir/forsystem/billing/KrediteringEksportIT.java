@@ -44,6 +44,7 @@ class KrediteringEksportIT extends BillingFixture {
     @Autowired Lg04AvstemmingRepository avstemminger;
     @Autowired FileArchive arkiv;
     @Autowired MockMvc mvc;
+    @Autowired FakturaRepository fakturaer;
 
     @Test
     void creditCorrectionIsTwoLg04FilesEachReconciledOnItsOwn() throws Exception {
@@ -69,6 +70,9 @@ class KrediteringEksportIT extends BillingFixture {
                 .orElseThrow();
         Fakturakjoring v2 = tjeneste.genererKorrigeringForKunder(sammenligning.sammenligning().id(), List.of(A),
                 false, "Mer bruk", Korrigeringsmetode.KREDIT_OG_NY);
+        Faktura kreditnota = fakturaer.findByKjoringIdOrderByOrdreNr(v2.id()).stream()
+                .filter(Faktura::erKreditnota).findFirst().orElseThrow();
+        tjeneste.settKreditertFakturanummer(v2.id(), kreditnota.id(), "2027000123");
         godkjennEtterAksept(v2.id());
 
         mvc.perform(get("/kjoringer/{id}", v2.id()).with(user("leser").roles("LESER")))
@@ -89,6 +93,12 @@ class KrediteringEksportIT extends BillingFixture {
         assertThat(ordreNr(nyfil)).isEqualTo("2");
         assertThat(kreditfil).contains("-20000").doesNotContain("24000");
         assertThat(nyfil).contains("24000").doesNotContain("-20000");
+        // The credited invoice number is in text1 (offset 3544, c100) on the credit note's header line only.
+        List<String> kreditlinjer = kreditfil.lines().toList();
+        assertThat(kreditlinjer.get(0).substring(3544, 3644).strip()).isEqualTo("2027000123");
+        assertThat(kreditlinjer.subList(1, kreditlinjer.size()))
+                .allSatisfy(l -> assertThat(l.substring(3544, 3644).isBlank()).isTrue());
+        assertThat(nyfil.lines()).allSatisfy(l -> assertThat(l.substring(3544, 3644).isBlank()).isTrue());
 
         assertThat(avstemminger.findByKjoringIdOrderById(v2.id()))
                 .extracting(Lg04Avstemming::del, Lg04Avstemming::sumOreFil, Lg04Avstemming::antallOrdrerFil)

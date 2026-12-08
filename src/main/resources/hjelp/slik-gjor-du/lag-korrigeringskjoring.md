@@ -46,7 +46,7 @@ Med **Krediter og fakturer på nytt** får hver kreditnota en advarsel til du ha
 2. Trykk [Linjer](knapp:) på en kreditnota. Øverst står hvilken faktura og versjon den krediterer.
 3. Skriv nummeret i **Fakturanummer som krediteres** og trykk [Lagre](knapp:). Ett nummer, høyst 100 tegn.
 
-Advarselen forsvinner når nummeret er lagret. Feltet er ønsket, men ikke påkrevd: finner du ikke nummeret, kan du krysse av for **Funn akseptert**. Nummeret kan endres til kjøringen er godkjent.
+Nummeret skrives i LG04-filen, i feltet text1 på første linje i kreditnotaens ordre. Advarselen forsvinner når nummeret er lagret. Feltet er ønsket, men ikke påkrevd: finner du ikke nummeret, kan du krysse av for **Funn akseptert**. Nummeret kan endres til kjøringen er godkjent.
 
 ## Korriger resten senere
 
@@ -86,7 +86,7 @@ Korrigeringen bruker prisene fra den opprinnelige kjøringen, ikke en nyere pris
 - **«Endret fakturareferanse, bestillingsnummer eller kundenummer kan ikke korrigeres med differanser …»:** du valgte **Differanse**, og en av kundene har fått ny referanse eller nytt kundenummer i CRM. En differanse ville fått den nye verdien, mens fakturaen den retter, hadde den gamle. Velg **Krediter og fakturer på nytt**, eller fjern krysset for kundene som er nevnt i meldingen.
 - **«Disse kundene har ingen endring i bruk som kan korrigeres»:** kunden har bare fått nytt navn. Navnet står ikke i fakturafila, så det er ingenting å korrigere. Fjern krysset.
 - **«Fakturanummeret er … tegn»:** LG04-filen har plass til 100 tegn. Sjekk at du har kopiert bare fakturanummeret.
-- **Eksporter-knappen mangler:** i stedet står det at korrigeringen ikke kan eksporteres før det er avklart hvordan en kreditnota skrives i LG04-filen, og det er testet med regnskap (OQ-6). Det er forventet i produksjon. I testmiljøet kan eksporten være slått på for at regnskap skal teste filene. Da står det «Testeksport» over knappen, og en korrigering med kreditering gir to LG04-filer.
+- **Eksporter-knappen mangler:** i stedet står det at korrigeringen ikke kan eksporteres før det er avklart hvordan en kreditnota skrives i LG04-filen, og det er testet med regnskap (OQ-6). Det er forventet i produksjon. I testmiljøet er eksporten slått på for at regnskap skal teste filene. Da står det «Testeksport» over knappen, og en korrigering med kreditering gir to LG04-filer.
 - **Du valgte feil:** [Forkast](knapp:) korrigeringen. Sammenligningen åpnes igjen, og et nytt utkast får neste versjonsnummer.
 - **«En nyere versjon er eksportert etter denne sammenligningen»:** trykk [Sammenlign på nytt](knapp:).
 - **«Disse kundene er avvist og kan ikke tas med»:** gjenopprett kunden under **Avvist** først.

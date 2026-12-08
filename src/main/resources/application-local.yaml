@@ -19,7 +19,7 @@ forsystem:
   godkjenning:
     sidemannskontroll: false
   # Off as in prod. Set FORSYSTEM_KORRIGERING_EKSPORT_ENABLED=true to try correction export locally
-  # (credit corrections give two LG04 files; the credit-note form is still a placeholder, OQ-6).
+  # (credit corrections give two LG04 files; whether DFØ accepts negative amounts is still open, OQ-6).
   korrigering:
     eksport-enabled: ${FORSYSTEM_KORRIGERING_EKSPORT_ENABLED:false}
   # Test tools ("Nullstill periode") are available locally, as in tt02.

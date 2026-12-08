@@ -17,8 +17,10 @@ spring:
             # then email, upn, sub; specs/010 FR-011). The setting would make a missing claim a 500.
 
 forsystem:
+  # Off in prod until DFØ has accepted a test import (OQ-6). tt02 sets
+  # FORSYSTEM_KORRIGERING_EKSPORT_ENABLED=true (syncroot/tt02) so Regnskap can test the files.
   korrigering:
-    eksport-enabled: false
+    eksport-enabled: ${FORSYSTEM_KORRIGERING_EKSPORT_ENABLED:false}
   security:
     # Entra group object ids -> application roles (docs/02). The ids are the forsystem-* security
     # groups created 2026-09 (servicedesk); group ids are identifiers, not secrets. The same

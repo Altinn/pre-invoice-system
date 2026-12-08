@@ -91,8 +91,8 @@
             </div>
             <!-- Only where the switch is on (tt02): Regnskap test-imports the files before OQ-6 is settled. -->
             <div class="ds-alert bred" data-color="info" th:if="${kjoring.erKorrigering() and korrigeringEksportPaa}">
-                <p><strong>Testeksport.</strong> Hvordan en kreditnota skal skrives i LG04-filen er ikke avklart (OQ-6).
-                    Her skrives kreditnotaer som vanlige ordrer med negative beløp, uten fakturanummeret som krediteres.
+                <p><strong>Testeksport.</strong> Om DFØ godtar kreditnotaer som vanlige ordrer med negative beløp, er ikke
+                    avklart (OQ-6). Her skrives de slik, med fakturanummeret som krediteres på første linje i ordren.
                     <span th:if="${kjoring.erKreditering()}">Kreditnotaene og de nye fakturaene kommer i hver sin LG04-fil.</span></p>
             </div>
             <div class="rad ikke-utskrift" th:if="${!kjoring.erKorrigering() or korrigeringEksportPaa}">

@@ -127,6 +127,40 @@ class Lg04SkriverTest {
         assertThat((bytes[linje.indexOf('ø')] & 0xFF)).isEqualTo(0xF8);
     }
 
+    @Test
+    void creditedInvoiceNumberIsInText1OnTheHeaderLineOnly() {
+        Lg04Ordre r = referanseordre();
+        Lg04Ordre kreditnota = new Lg04Ordre(r.kundenummer(), r.fakturareferanse(), r.bestillingsnummer(),
+                r.topptekst(), r.ordreNr(), r.bunntekst(), r.ansvarlig1(), r.ansvarlig2(), r.batchId(),
+                " 2027000123 ", r.linjer());
+        String l1 = skriver.renderLinje1(kreditnota);
+        assertThat(l1).hasSize(Lg04Skriver.LINJELENGDE);
+        assertThat(l1.substring(3544, 3644)).isEqualTo(String.format("%-100s", "2027000123"));   // text1, c100
+        assertThat(l1.substring(3519, 3544).strip()).isEqualTo("30");          // payment terms untouched
+        // Everything else on the header line is as on an ordinary invoice.
+        assertThat(l1.substring(0, 3544) + l1.substring(3644)).isEqualTo(
+                skriver.renderLinje1(r).substring(0, 3544) + skriver.renderLinje1(r).substring(3644));
+        // Not on the line pairs (FEL, 2026-12-08).
+        assertThat(skriver.renderLinje2(kreditnota, 1)).isEqualTo(skriver.renderLinje2(r, 1));
+        assertThat(skriver.renderLinje3(kreditnota, 1)).isEqualTo(skriver.renderLinje3(r, 1));
+    }
+
+    @Test
+    void text1IsBlankWithoutACreditedInvoiceNumber() {
+        assertThat(skriver.renderLinje1(referanseordre()).substring(3544, 3644).isBlank()).isTrue();
+    }
+
+    @Test
+    void text1IsCutAt100AndNeverSpillsIntoTheNextField() {
+        Lg04Ordre r = referanseordre();
+        Lg04Ordre o = new Lg04Ordre(r.kundenummer(), r.fakturareferanse(), r.bestillingsnummer(), r.topptekst(),
+                r.ordreNr(), r.bunntekst(), r.ansvarlig1(), r.ansvarlig2(), r.batchId(), "9".repeat(130),
+                r.linjer());
+        String l1 = skriver.renderLinje1(o);
+        assertThat(l1.substring(3544, 3644)).isEqualTo("9".repeat(100));
+        assertThat(l1.substring(3644)).isEqualTo(skriver.renderLinje1(r).substring(3644));
+    }
+
     private byte[] gyllen(String navn) throws IOException {
         try (InputStream in = getClass().getResourceAsStream("/lg04/" + navn)) {
             return in.readAllBytes();

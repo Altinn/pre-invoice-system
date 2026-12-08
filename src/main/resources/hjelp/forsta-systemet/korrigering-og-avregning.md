@@ -35,12 +35,12 @@ Slik gjør du det: [Lag en korrigeringskjøring](../slik-gjor-du/lag-korrigering
 > [!IMPORTANT]
 > En korrigeringskjøring kan ikke eksporteres i produksjon. Eksporter-knappen er erstattet av en melding om at korrigeringen ikke kan eksporteres før det er avklart hvordan en kreditnota skrives i LG04-filen, og det er testet med regnskap.
 
-Økonomi har bestemt hvordan korrigeringer skal gjøres (OQ-29), og det er bygget. Det som gjenstår, er hvordan en kreditnota skal se ut i LG04-filen til Unit4 (OQ-6): om den er en vanlig faktura med negative beløp eller har en egen transaksjonstype, og om fakturanummeret som krediteres skal stå på første linje i ordren eller på alle linjene. Forsystem finner ikke på en løsning. Ingen transaksjonstype, kreditnotakode eller kontering er lagt inn, og fakturanummeret skrives ikke i filen ennå.
+Økonomi har bestemt hvordan korrigeringer skal gjøres (OQ-29), og det er bygget. Det som gjenstår, er om DFØ godtar en kreditnota som en vanlig faktura med negative beløp, eller om den må ha en egen transaksjonstype (OQ-6). Det avklares ved at regnskap tester filene fra testmiljøet hos DFØ. Fakturanummeret som krediteres, skrives i feltet text1 på første linje i ordren, ikke på de andre linjene (bekreftet av FEL 2026-12-08). Om det skal stå noe foran nummeret, er ikke avklart, så det skrives slik du la det inn.
 
 Det betyr i praksis:
 
 - Du kan velge kunder og metode, lage korrigeringen, skrive inn fakturanumrene, kontrollere og godkjenne den.
-- Du kan ikke sende den til regnskap som LG04-fil før OQ-6 er avgjort og testet.
+- Du kan ikke sende den til regnskap som LG04-fil fra produksjon før OQ-6 er avgjort og testet. I testmiljøet er eksporten slått på, slik at regnskap kan teste filene hos DFØ.
 - Når eksporten slås på, blir en korrigering med kreditering til **to LG04-filer**: én med kreditnotaene og én med de nye fakturaene (bestemt av Økonomi og Regnskap 2026-12-03). Hver fil avstemmes for seg, og begge sendes til regnskap.
 - Er en korrigering nødvendig før det, må Økonomi avgjøre hvordan den håndteres utenfor forsystem.
 

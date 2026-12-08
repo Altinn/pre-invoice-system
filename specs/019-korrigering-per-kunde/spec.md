@@ -451,9 +451,10 @@ allowed format of the value, and whether it is mandatory.
 
 ## Open questions for Økonomi / VIS (recorded as OQ-29 in docs/07)
 
-Answered 2026-11-26 (see Clarifications). Still open, for VIS: how a credit note is written in LG04 (negative
-amounts on an ordinary invoice, or another transaction or order type); whether `text1` goes on the order's header
-line or every line, and its format; confirmation of (h) one credit note per invoice. For Økonomi: confirmation of
+Answered 2026-11-26 (see Clarifications). Still open, for VIS/DFØ: how a credit note is written in LG04 (negative
+amounts on an ordinary invoice, or another transaction or order type; FEL has not tried it, so DFØ answers from
+a test import); the format of the `text1` value (the bare Unit4 number, or a prefix); ~~whether `text1` goes on
+the order's header line or every line~~ — answered 2026-12-08 (FEL): header line (`line_no` 0) only; confirmation of (h) one credit note per invoice. For Økonomi: confirmation of
 (g). The original questions:
 
 - **(a) Mechanism**: full credit of the previous invoice + new invoice, or a delta invoice (only the
@@ -466,7 +467,8 @@ line or every line, and its format; confirmation of (h) one credit note per invo
   `…-nye-fakturaer.txt`, each read back and reconciled on its own (`lg04_avstemming.del`, V23), with order
   numbers running on from the first file into the second. Export of corrections stays behind
   `forsystem.korrigering.eksport-enabled` (off in prod) until VIS settles how a credit note is written
-  (OQ-6); with it on (tt02), a credit note is an ordinary order with negative amounts and no `text1`.
+  (OQ-6); with it on (tt02, switched on 2026-12-08), a credit note is an ordinary order with negative amounts and
+  the credited invoice number, as typed, in `text1` on its header line only.
 - **(c) Credited invoice number**: ~~which LG04 field and its length~~ — answered 2026-11-24:
   `text1`, 100 characters, positions 3545–3644 counted from 1 (offset 3544 from 0), unused by FEL
   today. Still open: header line only or every line of the order, the allowed format, whether it
