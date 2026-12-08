@@ -112,9 +112,10 @@ public class EksportService {
             throw new Regelbrudd("Bare en godkjent kjøring kan eksporteres (status er " + kj.status() + ")");
         }
         if (kj.erKorrigering() && !korrigeringKonfig.eksportEnabled()) {
-            // TODO(OQ-6): how a credit note is written in LG04 (negative amounts or another transaction type) and
-            // on which lines text1 goes. Until VIS answers, the switch is on only where Regnskap tests the files
-            // (tt02); there a credit note is written as an ordinary order with negative amounts and no text1.
+            // TODO(OQ-6): whether a credit note may be an ordinary order with negative amounts, or needs another
+            // transaction type, is for DFØ to answer from a test import. Until then the switch is on only where
+            // Regnskap tests the files (tt02): a credit note is an ordinary order with negative amounts and the
+            // credited invoice number in text1 on its header line (FEL, 2026-12-08).
             throw new Regelbrudd("Korrigeringen kan ikke eksporteres før det er avklart hvordan en kreditnota "
                     + "skrives i LG04-filen, og det er testet med regnskap (OQ-6). Eksport av korrigeringer er "
                     + "deaktivert i dette miljøet.");
@@ -584,8 +585,10 @@ public class EksportService {
             }
             for (var e : perReferanse.entrySet()) {
                 // «Vår referanse» goes in both responsible fields (Økonomi, OQ-23).
+                // A credit note carries the Unit4 invoice number it settles against (text1, OQ-29 c).
                 ordrer.add(new Lg04Ordre(f.kundenummer(), e.getKey().get(0), e.getKey().get(1), kj.topptekst(),
-                        ordreNr++, kj.bunntekst(), kj.varReferanse(), kj.varReferanse(), batchId, e.getValue()));
+                        ordreNr++, kj.bunntekst(), kj.varReferanse(), kj.varReferanse(), batchId,
+                        f.erKreditnota() ? f.kreditertFakturanummer() : null, e.getValue()));
             }
         }
         return ordrer;

@@ -156,8 +156,9 @@ FORSYSTEM_KORRIGERING_EKSPORT_ENABLED=true SPRING_PROFILES_ACTIVE=local,demo ./m
 6. *Kontroller* → *LG04-avstemming* shows two files: credit note −15 920,50 and new invoice 16 770,50.
    *Filer* has `lg04-2027-01-01-v2-kreditnotaer.txt` and `…-nye-fakturaer.txt` (also in `./data/arkiv`).
 
-The credit note is written as an ordinary order with negative amounts and no `text1`: a placeholder
-until VIS answers OQ-6. Do not send these files to Unit4.
+The credit note is written as an ordinary order with negative amounts, and a typed credited invoice
+number goes in `text1` on its header line only (FEL, 2026-12-08). Whether DFØ accepts negative amounts
+on an ordinary order is still open (OQ-6). Do not send local files to Unit4.
 
 ---
 

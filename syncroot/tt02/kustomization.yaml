@@ -23,6 +23,17 @@ patches:
         value:
           name: FORSYSTEM_TESTVERKTOY_ENABLED
           value: "true"
+  # Correction export, so Regnskap can test the credit-note LG04 files against DFØ (OQ-6).
+  # tt02 only — prod stays off until DFØ has accepted a test import.
+  - target:
+      kind: Deployment
+      name: preinvoicingsystem
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: FORSYSTEM_KORRIGERING_EKSPORT_ENABLED
+          value: "true"
   - target:
       kind: ApplicationIdentity
     patch: |-

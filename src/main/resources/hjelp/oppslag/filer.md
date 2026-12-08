@@ -18,7 +18,7 @@ Når en kjøring eksporteres, lager forsystem fire filer og arkiverer dem. Dette
 
 Filnavnene inneholder perioden, for eksempel `lg04-2027-01.txt` og `pdf-2027-01.zip`.
 
-En korrigering som krediterer og fakturerer på nytt, gir **to LG04-filer**: én med kreditnotaene (`…-kreditnotaer.txt`) og én med de nye fakturaene (`…-nye-fakturaer.txt`). Begge skal til regnskap. Fanen **Kontroller** viser avstemmingen for hver fil.
+En korrigering som krediterer og fakturerer på nytt, gir **to LG04-filer**: én med kreditnotaene (`…-kreditnotaer.txt`) og én med de nye fakturaene (`…-nye-fakturaer.txt`). Begge skal til regnskap. Fanen **Kontroller** viser avstemmingen for hver fil. I kreditnotafila står fakturanummeret som krediteres i feltet text1 på første linje i hver ordre.
 
 ### Om LG04
 

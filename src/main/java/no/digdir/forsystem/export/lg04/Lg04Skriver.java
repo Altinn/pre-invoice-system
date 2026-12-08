@@ -30,6 +30,8 @@ public final class Lg04Skriver {
     private static final String SEKVENSNR = "8";
     private static final int TEKSTFELT = 120;   // long_info1 and long_info2 are c120 (LG04_55)
     private static final int ANSVARLIGFELT = 25; // responsible and responsible2 are c25
+    private static final int TEXT1 = 3544;       // text1, c100 (OQ-6, confirmed 2026-11-24)
+    private static final int TEXT1FELT = 100;
     private static final String LINJE_NULL = "0";
 
     /** Header line (line number 0): references, recipient, order metadata. */
@@ -44,6 +46,12 @@ public final class Lg04Skriver {
         felles(buf, o);
         plasser(buf, 3264, fast(o.ansvarlig1(), ANSVARLIGFELT));
         plasser(buf, 3289, fast(o.ansvarlig2(), ANSVARLIGFELT));
+        // A credit note's settled invoice number goes on the header line only, not on the line pairs
+        // (FEL, 2026-12-08). Blank on ordinary invoices, so their lines stay byte-identical.
+        String kreditert = nn(o.kreditertFakturanummer()).strip();
+        if (!kreditert.isEmpty()) {
+            plasser(buf, TEXT1, fast(kreditert, TEXT1FELT));
+        }
         return new String(buf);
     }
 
