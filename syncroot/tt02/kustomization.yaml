@@ -84,26 +84,3 @@ patches:
           # lives in dis-edge (edge-syncroot/tt02), which rewrites the Host header to this one, so
           # change the two together.
           - preinvoicingsystem.tt02.dis-core.altinn.cloud
-  # PostgreSQL is removed from tt02 while the server is recreated in another region. Flux does not
-  # prune this syncroot, so delete the DatabaseServer and Database in the cluster by hand. The app
-  # cannot start without its database, so it is scaled to zero. Revert this block to recreate the
-  # server; the operator creates it in the region of the DBs VNet.
-  - patch: |-
-      $patch: delete
-      apiVersion: storage.dis.altinn.cloud/v1alpha1
-      kind: DatabaseServer
-      metadata:
-        name: preinvoicingsystem
-  - patch: |-
-      $patch: delete
-      apiVersion: storage.dis.altinn.cloud/v1alpha1
-      kind: Database
-      metadata:
-        name: preinvoicingsystem
-  - target:
-      kind: Deployment
-      name: preinvoicingsystem
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 0
