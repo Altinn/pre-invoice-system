@@ -77,7 +77,8 @@ VALUE_1 on its amount line is blank while the amount fields carry the amount.
 **Acceptance Scenarios**:
 
 1. **Given** a cost line with an amount and no quantity, **When** exported, **Then** VALUE_1 is
-   empty (spaces).
+   ~~empty (spaces)~~ `100`. *Superseded by B-26 (2026-12-17): in the Unit4 test import of
+   2026-12-16 every line with an empty VALUE_1 was dropped, so a cost line is now sent as one unit.*
 2. **Given** a volume line with quantity 0, **When** exported, **Then** VALUE_1 is `0`, not
    `-100` and not empty.
 3. **Given** a volume line with quantity 2.5, **Then** VALUE_1 is `250`.
@@ -179,8 +180,8 @@ Follow-ups:
   the references and saying the invoice becomes several invoices in Unit4. The run is not blocked.
   (Decided 2026-11-04: keeps docs/01 special case 2 working; blocking would stop the whole run for
   one registry setting. FEL has not tested this case, so it is verified in the December dry-run.)
-- **FR-010**: On a line with no quantity, VALUE_1 MUST be left empty. A quantity of zero MUST be
-  written as `0`.
+- **FR-010**: On a line with no quantity, VALUE_1 MUST be ~~left empty~~ `100` (B-26, 2026-12-17). A
+  quantity of zero MUST be written as `0`.
 - **FR-011**: The e-mail figures MUST show the total ex. mva and the total incl. mva, where the
   incl. mva total is the sum over invoices of (invoice sum × 1.25, rounded half-up to øre). The
   "eksl./inkl. mva uavklart" labels MUST be removed.
