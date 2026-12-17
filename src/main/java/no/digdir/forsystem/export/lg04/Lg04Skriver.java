@@ -33,6 +33,7 @@ public final class Lg04Skriver {
     private static final int TEXT1 = 3544;       // text1, c100 (OQ-6, confirmed 2026-11-24)
     private static final int TEXT1FELT = 100;
     private static final String LINJE_NULL = "0";
+    private static final String EN_ENHET = "100";     // value_1 for a line without quantity: 1.0 × 100
 
     /** Header line (line number 0): references, recipient, order metadata. */
     public String renderLinje1(Lg04Ordre o) {
@@ -100,12 +101,16 @@ public final class Lg04Skriver {
     }
 
     /**
-     * VALUE_1: the quantity in hundredths. Blank without a quantity (cost lines) — Unit4 then uses 1.0
-     * (LG04_55 value_1). FEL writes -100 there, but only as its own import-error marker.
+     * VALUE_1: the quantity in hundredths. A line without a quantity (a cost line such as
+     * Applikasjonsinfrastruktur) is sent as quantity 1, {@code 100}, so the amount stands as one unit. A blank
+     * field should mean 1.0 by LG04_55, but Unit4 dropped every such line in the December 2026 test import
+     * (B-26). ../agresso sends a constant {@code 100} on every line, all of them amount lines (amount_set 1),
+     * and regnskap's own example uses quantity 1 for the infrastructure cost (specs/008 R3). FEL writes -100
+     * there, but only as its own import-error marker.
      */
     private static String verdi1(BigDecimal antall) {
         if (antall == null) {
-            return "";
+            return EN_ENHET;
         }
         return antall.movePointRight(2).setScale(0, RoundingMode.HALF_UP).toPlainString();
     }

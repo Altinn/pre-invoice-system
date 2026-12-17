@@ -62,9 +62,30 @@ class Lg04SkriverTest {
     }
 
     @Test
-    void value1IsBlankWithoutQuantity() {
-        // Blank means 1.0 in Unit4 (LG04_55 value_1); FEL's -100 is only FEL's own import-error marker.
-        assertThat(skriver.renderLinje2(ordreMedAntall(null), 1).substring(4224, 4244)).isBlank();
+    void value1IsOneUnitWithoutQuantity() {
+        // A cost line (Applikasjonsinfrastruktur) is one unit at its amount. Unit4 dropped every such line
+        // with a blank value_1 in the December 2026 test import (B-26); never blank, never FEL's -100 marker.
+        String l2 = skriver.renderLinje2(ordreMedAntall(null), 1);
+        assertThat(l2.substring(4224, 4244)).isEqualTo("                 100");
+        assertThat(l2.substring(212, 233)).isEqualTo("               12345" + "1"); // amount, amount_set
+    }
+
+    @Test
+    void creditedCostLineIsOneUnitAtANegativeAmount() {
+        // A credit note negates a volume line's quantity but keeps a cost line's missing quantity missing
+        // (FakturakjoringService), so the two carry the sign differently on one credit note. Deliberate until
+        // VIS says how a credit note looks in LG04 (OQ-6); the tt02 test import must cover it.
+        Lg04Ordre kreditnota = new Lg04Ordre("1", "ref", "", "t", 1, "u", "a", "b", "20270206",
+                List.of(new Lg04Ordrelinje("3030", "20009", null, null, null, "Applikasjonsinfrastruktur",
+                                "-12345", null),
+                        new Lg04Ordrelinje("3030", "20011", null, null, null, "Autorisasjon",
+                                "-8579", new BigDecimal("-1290"))));
+        String kostnad = skriver.renderLinje2(kreditnota, 1);
+        assertThat(kostnad.substring(212, 232)).isEqualTo("              -12345");
+        assertThat(kostnad.substring(4224, 4244)).isEqualTo("                 100");
+        String volum = skriver.renderLinje2(kreditnota, 2);
+        assertThat(volum.substring(212, 232)).isEqualTo("               -8579");
+        assertThat(volum.substring(4224, 4244)).isEqualTo("             -129000");
     }
 
     @Test

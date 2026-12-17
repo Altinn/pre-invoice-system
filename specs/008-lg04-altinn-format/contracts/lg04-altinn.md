@@ -47,7 +47,7 @@ positions from 1 (spec position = offset + 1).
 | 793 | 25 | article | product artikkel-id |
 | 965 | 20 | cur_amount | øre, right-aligned (same as amount) |
 | 1908 / 1933 / 1983 | 25 | dim_1 / dim_2 / dim_4 | product dimensions |
-| 4224 | 20 | value_1 | quantity × 100, right-aligned; **blank when no quantity** (Unit4 uses 1.0) |
+| 4224 | 20 | value_1 | quantity × 100, right-aligned; ~~**blank when no quantity** (Unit4 uses 1.0)~~ **`100` when no quantity** since B-26 (2026-12-17): Unit4 dropped the blank lines |
 
 ## Text line (second line of a product pair)
 
